@@ -1849,7 +1849,7 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
 
   const db = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
   const PUBLIC = ['institution', 'notices', 'gallery', 'teachers'];
-  let isAdmin = false, timer;
+  let isAdmin = false, timer, ctAuth, tAuth;
   const fail = () => showToast('সার্ভারে সংযোগ হয়নি। আবার চেষ্টা করুন।', 'error');
   appData.students = []; appData.classTeachers = []; appData.admissions = [];
 
@@ -1885,9 +1885,34 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
       if (error) return fail();
       if (!data) return showToast('ভুল Student ID বা পাসওয়ার্ড।', 'error');
       appData.students = [data];
+      const att = await db.rpc('student_attendance', { p_id: id, p_pass: pass });
+      appData.attendance = att.data || {};
       return enter({ role: 'student', id: data.id, name: data.name }, 'student');
     }
-    if (selectedLoginRole !== 'admin') return showToast('শিক্ষক লগইন অনলাইনে এখনো চালু হয়নি।', 'error');
+    if (selectedLoginRole === 'class_teacher') {
+      const { data, error } = await db.rpc('class_teacher_login', { p_user: id, p_pass: pass });
+      if (error) return fail();
+      if (!data) return showToast('ভুল শ্রেণী শিক্ষক ইউজার নেম বা পাসওয়ার্ড।', 'error');
+      appData.students = data.students; appData.attendance = data.attendance;
+      ctAuth = { p_user: id, p_pass: pass };
+      const t = data.teacher;
+      return enter({ role: 'class_teacher', name: t.name, assignedClass: t.className, schedule: t.schedule }, 'class-teacher');
+    }
+    if (selectedLoginRole === 'teacher') {
+      const { data, error } = await db.rpc('teacher_login', { p_id: id, p_pass: pass });
+      if (error) return fail();
+      if (!data) return showToast('Teacher account or password is incorrect.', 'error');
+      const pay = data.pay || []; delete data.pay;
+      appData.teachers = appData.teachers.map(t => t.id === data.id ? data : t);
+      if (!appData.teachers.some(t => t.id === data.id)) appData.teachers.push(data);
+      activeTeacherProfileId = data.id;
+      tAuth = { p_id: id, p_pass: pass };
+      showPay(pay);
+      enter({ role: 'teacher', name: data.name }, 'teacher');
+      renderTeacherDashboard();
+      document.getElementById('teacher-switcher-select').disabled = true;
+      return;
+    }
     const auth = await db.auth.signInWithPassword({ email: id, password: pass });
     if (auth.error) return showToast('অ্যাডমিন ইমেইল বা পাসওয়ার্ড ভুল।', 'error');
     const rows = await db.from('site').select('id,data');
@@ -1895,6 +1920,7 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     if (rows.error || adm.error) return fail();
     const priv = rows.data.find(r => r.id === 'private');
     rows.data.forEach(r => Object.assign(appData, r.data));
+    renderHome();
     if (!priv) appData.students = [];
     adm.data.forEach(r => { if (!appData.admissions.some(a => a.id === r.data.id)) appData.admissions.unshift(r.data); });
     isAdmin = true;
@@ -1904,6 +1930,7 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
 
   handleAdmissionSubmit = async function (e) {
     e.preventDefault();
+    if (appData.institution?.admissionClosed) return showToast('অনলাইন ভর্তি এখন বন্ধ আছে।', 'error');
     const form = e.target, v = k => document.getElementById('adm-' + k).value.trim();
     const a = { id: 'ADM-' + Date.now(), name: v('name'), father: v('father'), mother: v('mother'), dob: v('dob'),
       className: v('class'), phone: v('phone'), address: v('address'), status: 'Pending' };
@@ -1911,6 +1938,124 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     if (error) return fail();
     form.reset(); showToast('ভর্তি আবেদন সফলভাবে জমা হয়েছে!');
   };
+
+  const saveLocal = saveAttendance;
+  saveAttendance = async function () {
+    if (currentUser?.role !== 'class_teacher') return saveLocal();
+    if (document.getElementById('ct-class-select').value !== currentUser.assignedClass)
+      return showToast('শুধু নিজের শ্রেণির হাজিরা দিতে পারবেন।', 'error');
+    const date = document.getElementById('ct-date').value, rec = {};
+    document.querySelectorAll('#ct-attendance-tbody input[type="checkbox"]').forEach(c => { rec[c.dataset.sid] = c.checked; });
+    const { data, error } = await db.rpc('save_attendance', { ...ctAuth, p_date: date, p_rec: rec });
+    if (error || !data) return fail();
+    appData.attendance[currentUser.assignedClass + '__' + date] = rec;
+    renderAttendanceTable(); showToast('হাজিরা সংরক্ষিত হয়েছে।');
+  };
+
+  const saveProfileLocal = handleTeacherProfileSave;
+  handleTeacherProfileSave = async function (e) {
+    if (currentUser?.role !== 'teacher') return saveProfileLocal(e);
+    e.preventDefault();
+    const p = {};
+    ['name', 'designation', 'subject', 'mobile', 'email', 'address', 'bio'].forEach(k => { p[k] = document.getElementById('tp-input-' + k).value.trim(); });
+    const { data, error } = await db.rpc('save_teacher', { ...tAuth, p_profile: p });
+    if (error || !data) return fail();
+    Object.assign(appData.teachers.find(t => t.id === activeTeacherProfileId), p);
+    renderHome(); renderTeacherDashboard(); toggleTeacherProfileEdit(false); showToast('Profile saved.');
+  };
+
+  // শিক্ষকের লগইন ও বেতন (শুধু অ্যাডমিন ও ওই শিক্ষক দেখবেন)
+  const field = 'class="px-3 py-2 rounded-xl border border-slate-300 bg-white"';
+  const btn = 'type="button" class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold"';
+  const box = document.createElement('div');
+  box.className = 'grid sm:grid-cols-3 gap-3 p-4 rounded-2xl border border-slate-200 text-sm';
+  box.innerHTML = `<b class="sm:col-span-3">শিক্ষকের লগইন ও বেতন</b><select id="tx-id" ${field}></select>
+    <input id="tx-user" placeholder="ইউজার নেম (ইংরেজিতে)" ${field}><input id="tx-pass" placeholder="পাসওয়ার্ড (৮+ অক্ষর)" ${field}>
+    <button id="tx-save" ${btn}>লগইন সংরক্ষণ</button><input id="tx-month" type="month" ${field}>
+    <input id="tx-amount" type="number" placeholder="বেতন (টাকা)" ${field}>
+    <select id="tx-paid" ${field}><option value="">বকেয়া</option><option value="1">পরিশোধিত</option></select>
+    <button id="tx-pay" ${btn}>বেতন সংরক্ষণ</button><div id="tx-info" class="sm:col-span-3" style="white-space:pre-line"></div>`;
+  document.getElementById('admin-teachers-list').before(box);
+  const q = k => document.getElementById('tx-' + k);
+  const lines = list => list.map(p => `${p.month}: ৳${p.amount} — ${p.paid ? 'পরিশোধিত' : 'বকেয়া'}`).join('\n') || 'এখনো কোনো হিসাব নেই।';
+  function showAccount() {
+    const acc = (appData.teacherAccounts || {})[q('id').value] || {};
+    q('user').value = acc.username || ''; q('pass').value = acc.password || '';
+    q('info').textContent = lines((appData.teacherPay || {})[q('id').value] || []);
+  }
+  const renderTeachers = renderAdminTeachers;
+  renderAdminTeachers = function () {
+    renderTeachers();
+    const old = q('id').value;
+    q('id').replaceChildren(...appData.teachers.map(t => new Option(t.name, t.id)));
+    if (appData.teachers.some(t => t.id === old)) q('id').value = old;
+    showAccount();
+  };
+  q('id').onchange = showAccount;
+  q('save').onclick = () => {
+    const id = q('id').value, username = q('user').value.trim().toLowerCase(), password = q('pass').value.trim();
+    const all = appData.teacherAccounts || (appData.teacherAccounts = {});
+    if (!id || !username || password.length < 8) return showToast('ইউজার নেম ও ৮+ অক্ষরের পাসওয়ার্ড দিন।', 'error');
+    if (Object.keys(all).some(k => k !== id && all[k].username === username)) return showToast('এই ইউজার নেম আগে থেকেই আছে।', 'error');
+    all[id] = { username, password }; saveData(); showToast('লগইন সংরক্ষিত হয়েছে।');
+  };
+  q('pay').onclick = () => {
+    const id = q('id').value, month = q('month').value, amount = Number(q('amount').value);
+    if (!id || !month || !(amount > 0)) return showToast('মাস ও টাকার পরিমাণ দিন।', 'error');
+    const all = appData.teacherPay || (appData.teacherPay = {});
+    all[id] = (all[id] || []).filter(p => p.month !== month).concat({ month, amount, paid: !!q('paid').value })
+      .sort((x, y) => x.month.localeCompare(y.month));
+    saveData(); showAccount(); showToast('বেতনের হিসাব সংরক্ষিত হয়েছে।');
+  };
+  function showPay(list) {
+    let card = document.getElementById('tp-pay');
+    if (!card) {
+      card = document.createElement('div'); card.id = 'tp-pay';
+      card.className = 'bg-white rounded-2xl border border-slate-200 p-5 mt-5 text-sm';
+      card.style.whiteSpace = 'pre-line';
+      document.getElementById('teacher-view').append(card);
+    }
+    card.textContent = 'মাসিক বেতন ও বকেয়া\n' + lines(list);
+  }
+
+  // বাছাই করা তারিখের মাসে কতদিন উপস্থিত ও অনুপস্থিত
+  const renderTable = renderAttendanceTable;
+  renderAttendanceTable = function () {
+    renderTable();
+    const cls = document.getElementById('ct-class-select').value;
+    const month = document.getElementById('ct-date').value.slice(0, 7);
+    if (!month) return;
+    const days = Object.keys(appData.attendance || {}).filter(k => k.startsWith(cls + '__' + month)).map(k => appData.attendance[k]);
+    document.querySelectorAll('#ct-attendance-tbody input[type="checkbox"]').forEach(c => {
+      const id = c.dataset.sid;
+      const yes = days.filter(d => d[id] === true).length, no = days.filter(d => d[id] === false).length;
+      const note = document.createElement('div');
+      note.className = 'text-xs text-slate-500';
+      note.textContent = `${month}: উপস্থিত ${yes} দিন · অনুপস্থিত ${no} দিন`;
+      c.closest('tr').cells[1].append(note);
+    });
+  };
+
+  // অনলাইন ভর্তি চালু/বন্ধ
+  const form = document.getElementById('adm-name').form;
+  const closedNote = document.createElement('p');
+  closedNote.className = 'p-4 rounded-xl bg-amber-50 text-amber-900 font-bold text-center';
+  closedNote.textContent = 'অনলাইন ভর্তি এখন বন্ধ আছে।';
+  form.before(closedNote);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'px-4 py-2 mb-3 rounded-xl bg-emerald-700 text-white font-bold';
+  document.getElementById('admin-admissions-list').before(toggle);
+  const isClosed = () => !!appData.institution?.admissionClosed;
+  function showAdmissionState() {
+    form.style.display = isClosed() ? 'none' : '';
+    closedNote.style.display = isClosed() ? '' : 'none';
+    toggle.textContent = isClosed() ? 'ভর্তি বন্ধ আছে — চালু করুন' : 'ভর্তি চালু আছে — বন্ধ করুন';
+  }
+  toggle.onclick = () => { appData.institution.admissionClosed = !isClosed(); saveData(); showAdmissionState(); };
+  const home = renderHome;
+  renderHome = function () { home(); showAdmissionState(); };
+  showAdmissionState();
 
   openForgotOtpModal = () => showToast('পাসওয়ার্ড ভুলে গেলে অ্যাডমিনের সাথে যোগাযোগ করুন।');
   const out = logout;
