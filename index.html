@@ -136,6 +136,16 @@
                 <div id="notices-container" class="grid md:grid-cols-3 gap-5"></div>
             </section>
 
+            
+            <!-- Head Teacher & Assistant Teacher Message Section -->
+            <section id="leadership-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="mb-6">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">Leadership</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-emerald-950 mt-2">Head Teacher &amp; Assistant Teacher</h2>
+                </div>
+                <div id="leadership-container" class="grid md:grid-cols-2 gap-6"></div>
+            </section>
+
             <!-- Madrasah Photo Gallery -->
             <section id="gallery-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
                 <div class="flex items-center justify-between mb-6">
@@ -163,7 +173,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
                     <div class="mb-6">
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">ভর্তি কার্যক্রম</span>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-emerald-950 mt-2">অনলাইন ভর্তি ফরম (৪র্থ–১০ম শ্রেণি)</h2>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-emerald-950 mt-2">অনলাইন ভর্তি ফরম (৪র্থ–৯ম শ্রেণি)</h2>
                         <p class="text-sm text-slate-600 mt-1">সঠিক তথ্য দিয়ে আবেদন জমা দিন। অ্যাডমিন অনুমোদনের পর শিক্ষার্থী ID ও রোল নম্বর তৈরি হবে।</p>
                     </div>
                     <form id="admission-form" onsubmit="handleAdmissionSubmit(event)" class="grid sm:grid-cols-2 gap-4 text-sm">
@@ -191,7 +201,7 @@
                                 <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
                                 <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
                                 <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
-                                <option value="৯ম শ্রেণি">৯ম শ্রেণি</option><option value="১০ম শ্রেণি (নতুন)">১০ম শ্রেণি (নতুন)</option><option value="১০ম শ্রেণি (পুরাতন)">১০ম শ্রেণি (পুরাতন)</option>
+                                <option value="৯ম শ্রেণি">৯ম শ্রেণি</option>
                             </select>
                         </div>
                         <div>
@@ -386,6 +396,33 @@
                     <div class="sm:col-span-2">
                         <label class="block font-semibold mb-1">ঠিকানা</label>
                         <input type="text" id="set-address" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div class="sm:col-span-2 border-t pt-4 mt-2 grid md:grid-cols-2 gap-5">
+                        <!-- Head Teacher Settings -->
+                        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                            <h4 class="font-bold text-emerald-950">Head Teacher (প্রধান শিক্ষক)</h4>
+                            <input type="text" id="set-ht-name" placeholder="Name (e.g., Maulana Abdul Karim)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <input type="text" id="set-ht-desig" placeholder="Designation (e.g., Head Teacher)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <input type="url" id="set-ht-photo-url" placeholder="Photo URL (Optional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <div class="flex items-center gap-3">
+                                <input type="file" id="set-ht-photo-file" accept="image/*" onchange="previewLeadershipPhoto(event, 'ht')" class="text-xs text-slate-600">
+                                <img id="set-ht-preview" src="https://placehold.co/800x600/065f46/fbbf24?text=Head+Teacher" alt="Preview" class="w-16 h-12 rounded-lg object-cover border border-amber-400 shrink-0">
+                            </div>
+                            <textarea id="set-ht-bio" rows="3" placeholder="Short message / bio..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></textarea>
+                        </div>
+
+                        <!-- Assistant Teacher Settings -->
+                        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+                            <h4 class="font-bold text-emerald-950">Assistant Teacher (সহকারী শিক্ষক)</h4>
+                            <input type="text" id="set-at-name" placeholder="Name (e.g., Md. Tamjidul Islam)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <input type="text" id="set-at-desig" placeholder="Designation (e.g., Assistant Teacher)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <input type="url" id="set-at-photo-url" placeholder="Photo URL (Optional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <div class="flex items-center gap-3">
+                                <input type="file" id="set-at-photo-file" accept="image/*" onchange="previewLeadershipPhoto(event, 'at')" class="text-xs text-slate-600">
+                                <img id="set-at-preview" src="https://placehold.co/800x600/064e3b/fbbf24?text=Assistant+Teacher" alt="Preview" class="w-16 h-12 rounded-lg object-cover border border-amber-400 shrink-0">
+                            </div>
+                            <textarea id="set-at-bio" rows="3" placeholder="Short message / bio..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></textarea>
+                        </div>
                     </div>
                     <div class="sm:col-span-2">
                         <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-bold">সংরক্ষণ করুন</button>
@@ -2135,6 +2172,115 @@ html.dark *{border-color:#475569}
     input.replaceWith(sel);
     sel.selectedIndex = 12 + new Date().getMonth();
   };
+})();
+</script>
+<script>
+(function () {
+    let uploadedHtPhoto = '';
+    let uploadedAtPhoto = '';
+
+    window.previewLeadershipPhoto = function (e, role) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            if (role === 'ht') {
+                uploadedHtPhoto = dataUrl;
+                const img = document.getElementById('set-ht-preview');
+                if (img) img.src = dataUrl;
+            } else {
+                uploadedAtPhoto = dataUrl;
+                const img = document.getElementById('set-at-preview');
+                if (img) img.src = dataUrl;
+            }
+        };
+        reader.readAsDataURL(file);
+    };
+
+    function getLeadership() {
+        const inst = appData.institution || {};
+        return {
+            ht: inst.headTeacher || {
+                name: 'Head Teacher Name',
+                designation: 'Head Teacher',
+                photo: 'https://placehold.co/800x600/065f46/fbbf24?text=Head+Teacher',
+                bio: 'Welcome to Hazrat Abu Bakr Siddique (RA) Institute Dakhil Madrasah. We are committed to excellence in both Islamic and modern education.'
+            },
+            at: inst.assistantTeacher || {
+                name: 'Assistant Teacher Name',
+                designation: 'Assistant Teacher',
+                photo: 'https://placehold.co/800x600/064e3b/fbbf24?text=Assistant+Teacher',
+                bio: 'Our goal is to nurture moral character, discipline, and academic strength in every student from Class 4 to Class 9.'
+            }
+        };
+    }
+
+    const oldRenderHome = renderHome;
+    renderHome = function () {
+        oldRenderHome();
+        const box = document.getElementById('leadership-container');
+        if (!box) return;
+        const { ht, at } = getLeadership();
+        const card = (person, border) => `
+            <div class="bg-white rounded-2xl border-2 ${border} overflow-hidden shadow-md flex flex-col h-full">
+                <div class="w-full h-72 sm:h-80 bg-emerald-950 overflow-hidden relative">
+                    <img src="${person.photo}" alt="${person.name}" onerror="this.src='https://placehold.co/800x600/065f46/fbbf24?text=Photo'" class="w-full h-full object-cover object-top">
+                </div>
+                <div class="p-6 space-y-2.5 flex-1 flex flex-col">
+                    <div>
+                        <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-100 text-emerald-900">${person.designation}</span>
+                    </div>
+                    <h3 class="text-2xl font-bold text-emerald-950">${person.name}</h3>
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">${person.bio}</p>
+                </div>
+            </div>`;
+        box.innerHTML = card(ht, 'border-emerald-200') + card(at, 'border-amber-200');
+    };
+
+    const oldRenderAdminAll = renderAdminAll;
+    renderAdminAll = function () {
+        oldRenderAdminAll();
+        const { ht, at } = getLeadership();
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('set-ht-name', ht.name);
+        setVal('set-ht-desig', ht.designation);
+        setVal('set-ht-photo-url', ht.photo && ht.photo.startsWith('http') ? ht.photo : '');
+        setVal('set-ht-bio', ht.bio);
+        setVal('set-at-name', at.name);
+        setVal('set-at-desig', at.designation);
+        setVal('set-at-photo-url', at.photo && at.photo.startsWith('http') ? at.photo : '');
+        setVal('set-at-bio', at.bio);
+        const htImg = document.getElementById('set-ht-preview');
+        const atImg = document.getElementById('set-at-preview');
+        if (htImg && ht.photo) htImg.src = ht.photo;
+        if (atImg && at.photo) atImg.src = at.photo;
+    };
+
+    const oldSaveSettings = handleSaveSettings;
+    handleSaveSettings = function (e) {
+        oldSaveSettings(e);
+        const { ht, at } = getLeadership();
+        const val = id => (document.getElementById(id)?.value || '').trim();
+        appData.institution.headTeacher = {
+            name: val('set-ht-name') || ht.name,
+            designation: val('set-ht-desig') || 'Head Teacher',
+            photo: uploadedHtPhoto || val('set-ht-photo-url') || ht.photo,
+            bio: val('set-ht-bio') || ht.bio
+        };
+        appData.institution.assistantTeacher = {
+            name: val('set-at-name') || at.name,
+            designation: val('set-at-desig') || 'Assistant Teacher',
+            photo: uploadedAtPhoto || val('set-at-photo-url') || at.photo,
+            bio: val('set-at-bio') || at.bio
+        };
+        uploadedHtPhoto = '';
+        uploadedAtPhoto = '';
+        saveData();
+        renderHome();
+    };
+
+    renderHome();
 })();
 </script>
 </body>
