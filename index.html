@@ -822,6 +822,38 @@
         </div>
     </div>
 
+    <!-- Secure Teacher Archive/Delete Modal: follows the student ID + acknowledgement protocol -->
+    <div id="delete-teacher-modal" class="hidden-view fixed inset-0 z-[95] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-red-200">
+            <div class="bg-red-800 text-white p-4 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold">সতর্কতা: শিক্ষক তালিকা থেকে অপসারণ</h3>
+                    <p class="text-xs text-red-100">শিক্ষককে সক্রিয় তালিকা থেকে সরানো হবে; বেতন ও লগইন ইতিহাস আর্কাইভে থাকবে।</p>
+                </div>
+                <button type="button" onclick="closeModal('delete-teacher-modal')" class="text-2xl leading-none">&times;</button>
+            </div>
+            <form onsubmit="confirmDeleteTeacher(event)" class="p-5 space-y-4 text-sm">
+                <div id="del-teacher-summary" class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-950 font-semibold"></div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">নিশ্চিত করতে শিক্ষকের ID লিখুন:</label>
+                    <input type="text" id="del-teacher-id-input" required oninput="validateDeleteTeacherForm()" placeholder="শিক্ষকের ID হুবহু লিখুন" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">অপসারণের কারণ *</label>
+                    <textarea id="del-teacher-reason" required oninput="validateDeleteTeacherForm()" rows="2" placeholder="যেমন: চাকরি থেকে অব্যাহতি / ভুল এন্ট্রি" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+                </div>
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs font-semibold text-slate-700 bg-slate-50 p-3 rounded-xl border">
+                    <input type="checkbox" id="del-teacher-checkbox" onchange="validateDeleteTeacherForm()" class="mt-0.5 w-4 h-4 accent-red-700">
+                    <span>আমি নিশ্চিত করছি যে সঠিক শিক্ষক নির্বাচন করেছি। তাঁর বেতন, জমার ইতিহাস ও লগইন তথ্য আর্কাইভে সংরক্ষিত থাকবে।</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeModal('delete-teacher-modal')" class="px-4 py-2 rounded-xl bg-slate-200 font-semibold">বাতিল</button>
+                    <button type="submit" id="del-teacher-confirm-btn" disabled class="px-4 py-2 rounded-xl bg-red-700 text-white font-bold disabled:opacity-40 disabled:cursor-not-allowed">নিশ্চিত করে অপসারণ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         const STORAGE_KEY = 'habs_madrasah_v1';
 
@@ -1519,20 +1551,70 @@
             showToast('শিক্ষক যুক্ত হয়েছে।');
         }
 
+        let pendingDeleteTeacherId = null;
+
         function renderAdminTeachers() {
-            document.getElementById('admin-teachers-list').innerHTML = appData.teachers.map(t => `
-                <div class="flex items-center justify-between p-3 rounded-xl border text-sm">
-                    <div><b>${t.name}</b> — ${t.designation} (${t.subject})</div>
-                    <button type="button" onclick="deleteTeacher('${t.id}')" class="text-red-600 font-bold text-xs">মুছুন</button>
+            const list = document.getElementById('admin-teachers-list');
+            list.innerHTML = appData.teachers.map(t => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border text-sm">
+                    <div class="min-w-0"><b>${t.name}</b> — ${t.designation} (${t.subject})<div class="text-xs text-slate-500">Teacher ID: <code>${t.id}</code></div></div>
+                    <button type="button" onclick="deleteTeacher('${t.id}')" class="shrink-0 px-3 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold text-xs">মুছুন</button>
                 </div>
-            `).join('');
+            `).join('') || '<p class="text-sm text-slate-500">কোনো সক্রিয় শিক্ষক নেই।</p>';
         }
 
         function deleteTeacher(id) {
+            const teacher = appData.teachers.find(t => t.id === id);
+            if (!teacher) return showToast('শিক্ষকটি খুঁজে পাওয়া যায়নি।', 'error');
+            pendingDeleteTeacherId = id;
+            document.getElementById('del-teacher-summary').textContent = `${teacher.name} — ${teacher.designation || 'শিক্ষক'} | ID: ${teacher.id}`;
+            document.getElementById('del-teacher-id-input').value = '';
+            document.getElementById('del-teacher-reason').value = '';
+            document.getElementById('del-teacher-checkbox').checked = false;
+            validateDeleteTeacherForm();
+            openModal('delete-teacher-modal');
+        }
+
+        function validateDeleteTeacherForm() {
+            const typedId = document.getElementById('del-teacher-id-input').value.trim();
+            const reason = document.getElementById('del-teacher-reason').value.trim();
+            const checked = document.getElementById('del-teacher-checkbox').checked;
+            document.getElementById('del-teacher-confirm-btn').disabled = !(pendingDeleteTeacherId && typedId === pendingDeleteTeacherId && reason.length >= 4 && checked);
+        }
+
+        function confirmDeleteTeacher(e) {
+            e.preventDefault();
+            const id = pendingDeleteTeacherId;
+            const teacher = appData.teachers.find(t => t.id === id);
+            const typedId = document.getElementById('del-teacher-id-input').value.trim();
+            const reason = document.getElementById('del-teacher-reason').value.trim();
+            const checked = document.getElementById('del-teacher-checkbox').checked;
+            if (!teacher || typedId !== id || reason.length < 4 || !checked) {
+                showToast('শিক্ষকের সঠিক ID, অপসারণের কারণ ও সম্মতি নিশ্চিত করুন।', 'error');
+                return;
+            }
+            // Hard-delete নয়: পূর্ণ শিক্ষক-রেকর্ড, লগইন ও বেতন ইতিহাস আর্কাইভে রাখা হচ্ছে।
+            const archivedAt = new Date().toISOString();
+            appData.deletedTeachers = Array.isArray(appData.deletedTeachers) ? appData.deletedTeachers : [];
+            appData.teacherDeletionLog = Array.isArray(appData.teacherDeletionLog) ? appData.teacherDeletionLog : [];
+            const snapshot = JSON.parse(JSON.stringify(teacher));
+            appData.deletedTeachers.push({
+                teacher: snapshot,
+                account: (appData.teacherAccounts || {})[id] || null,
+                payroll: ((appData.teacherPay || {})[id] || []),
+                archivedAt, reason
+            });
+            appData.teacherDeletionLog.unshift({ teacherId: id, teacherName: teacher.name, archivedAt, reason });
             appData.teachers = appData.teachers.filter(t => t.id !== id);
+            // বেতন/লগইন ডেটা মুছে ফেলা হচ্ছে না; ঐতিহাসিক হিসাব অক্ষত থাকবে।
+            if (activeTeacherProfileId === id) activeTeacherProfileId = appData.teachers[0]?.id || '';
             saveData();
+            pendingDeleteTeacherId = null;
+            closeModal('delete-teacher-modal');
             renderHome();
             renderAdminTeachers();
+            if (typeof renderAdminAll === 'function') renderAdminAll();
+            showToast('শিক্ষককে সক্রিয় তালিকা থেকে সরানো হয়েছে; মুছে ফেলার রেকর্ড ও হিসাব আর্কাইভে সংরক্ষিত।');
         }
 
         function handleAddClassTeacher(e) {
@@ -1885,8 +1967,18 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
   }
 
   const db = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+  // Pending money acknowledgements must be resolved before a teacher is archived.
+  const deleteTeacherAfterCheck = deleteTeacher;
+  deleteTeacher = async function (id) {
+    if (!isAdmin) return showToast('শিক্ষক অপসারণের আগে অ্যাডমিন হিসেবে লগইন করুন।', 'error');
+    const result = await db.rpc('admin_list_teacher_payments');
+    if (result.error) return showToast('পেমেন্ট নিশ্চিতকরণ ডেটাবেস সেটআপ না হওয়া পর্যন্ত শিক্ষক অপসারণ বন্ধ রাখা হয়েছে।', 'error');
+    if ((result.data || []).some(x => x.teacher_id === id && x.status === 'pending'))
+      return showToast('এই শিক্ষকের কিছু পেমেন্ট এখনো নিশ্চিত হয়নি। আগে শিক্ষককে নিশ্চিত/প্রত্যাখ্যান করতে বলুন, তারপর অপসারণ করুন।', 'error');
+    return deleteTeacherAfterCheck(id);
+  };
   const PUBLIC = ['institution', 'notices', 'gallery', 'teachers'];
-  let isAdmin = false, timer, ctAuth, tAuth;
+  let isAdmin = false, timer, ctAuth, tAuth, currentTeacherLegacyPay = [];
   const fail = () => showToast('সার্ভারে সংযোগ হয়নি। আবার চেষ্টা করুন।', 'error');
   appData.students = []; appData.classTeachers = []; appData.admissions = [];
 
@@ -1939,12 +2031,18 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
       const { data, error } = await db.rpc('teacher_login', { p_id: id, p_pass: pass });
       if (error) return fail();
       if (!data) return showToast('Teacher account or password is incorrect.', 'error');
-      const pay = data.pay || []; delete data.pay;
+      const pay = data.pay || []; currentTeacherLegacyPay = pay; delete data.pay;
       appData.teachers = appData.teachers.map(t => t.id === data.id ? data : t);
       if (!appData.teachers.some(t => t.id === data.id)) appData.teachers.push(data);
       activeTeacherProfileId = data.id;
       tAuth = { p_id: id, p_pass: pass };
-      showPay(pay);
+      const paymentResult = await db.rpc('teacher_list_payment_requests', { p_id: id, p_pass: pass });
+      if (paymentResult.error) {
+        showPay([]);
+        showToast('বেতন নিশ্চিতকরণ ফিচার চালু করতে database_setup.sql সেটআপ প্রয়োজন।', 'error');
+      } else {
+        showPay(paymentResult.data || [], pay);
+      }
       enter({ role: 'teacher', name: data.name }, 'teacher');
       renderTeacherDashboard();
       document.getElementById('teacher-switcher-select').disabled = true;
@@ -2001,24 +2099,67 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     renderHome(); renderTeacherDashboard(); toggleTeacherProfileEdit(false); showToast('Profile saved.');
   };
 
-  // শিক্ষকের লগইন ও বেতন (শুধু অ্যাডমিন ও ওই শিক্ষক দেখবেন)
+  // শিক্ষকের লগইন ও বেতন: মাসভিত্তিক হিসাব + একাধিক জমার স্থায়ী ইতিহাস
   const field = 'class="px-3 py-2 rounded-xl border border-slate-300 bg-white"';
   const btn = 'type="button" class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold"';
   const box = document.createElement('div');
   box.className = 'grid sm:grid-cols-3 gap-3 p-4 rounded-2xl border border-slate-200 text-sm';
-  box.innerHTML = `<b class="sm:col-span-3">শিক্ষকের লগইন ও বেতন</b><select id="tx-id" ${field}></select>
-    <input id="tx-user" placeholder="ইউজার নেম (ইংরেজিতে)" ${field}><input id="tx-pass" placeholder="পাসওয়ার্ড (৮+ অক্ষর)" ${field}>
-    <button id="tx-save" ${btn}>লগইন সংরক্ষণ</button><input id="tx-month" type="month" ${field}>
-    <input id="tx-amount" type="number" placeholder="বেতন (টাকা)" ${field}>
-    <select id="tx-paid" ${field}><option value="">বকেয়া</option><option value="1">পরিশোধিত</option></select>
-    <button id="tx-pay" ${btn}>বেতন সংরক্ষণ</button><div id="tx-info" class="sm:col-span-3" style="white-space:pre-line"></div>`;
+  box.innerHTML = `<b class="sm:col-span-3">শিক্ষকের লগইন ও বেতন হিসাব</b>
+    <select id="tx-id" ${field}></select>
+    <input id="tx-user" placeholder="ইউজার নেম (ইংরেজিতে)" ${field}>
+    <input id="tx-pass" placeholder="পাসওয়ার্ড (৮+ অক্ষর)" ${field}>
+    <button id="tx-save" ${btn}>লগইন সংরক্ষণ</button>
+    <label class="grid gap-1">বেতন মাস<input id="tx-month" type="month" ${field}></label>
+    <label class="grid gap-1">মাসিক নির্ধারিত বেতন (৳)<input id="tx-amount" type="number" min="0" step="0.01" placeholder="যেমন 15000" ${field}></label>
+    <label class="grid gap-1">এবার প্রদানের পরিমাণ (৳)<input id="tx-paid-amount" type="number" min="0" step="0.01" placeholder="যেমন 5000" ${field}></label>
+    <label class="grid gap-1">জমার তারিখ<input id="tx-date" type="date" ${field}></label>
+    <button id="tx-pay" ${btn}>শিক্ষকের নিশ্চিতকরণের অনুরোধ পাঠান</button>
+    <div id="tx-info" class="sm:col-span-3 space-y-2"></div>
+    <div id="tx-server-payments" class="sm:col-span-3 space-y-2 border-t pt-3"></div>
+    <div id="tx-delete-log" class="sm:col-span-3 border-t pt-3 space-y-2"></div>`;
   document.getElementById('admin-teachers-list').before(box);
   const q = k => document.getElementById('tx-' + k);
-  const lines = list => list.map(p => `${p.month}: ৳${p.amount} — ${p.paid ? 'পরিশোধিত' : 'বকেয়া'}`).join('\n') || 'এখনো কোনো হিসাব নেই।';
+
+  // পুরোনো {month, amount, paid} ডেটাও পড়তে পারবে; পুরোনো ইতিহাস বানিয়ে দেখানো হবে না।
+  function teacherMonthRecords(id) {
+    const raw = ((appData.teacherPay || {})[id] || []);
+    return raw.map(p => {
+      if (Array.isArray(p.transactions)) {
+        const transactions = p.transactions.map(t => ({ date: t.date || '', amount: Number(t.amount) || 0 }));
+        const paidAmount = transactions.length ? transactions.reduce((sum, t) => sum + t.amount, 0) : (Number(p.paidAmount) || (p.paid ? Number(p.amount) || 0 : 0));
+        return { month: p.month, amount: Number(p.amount) || 0, paidAmount, transactions };
+      }
+      const paidAmount = p.paid ? (Number(p.amount) || 0) : 0;
+      return { month: p.month, amount: Number(p.amount) || 0, paidAmount, transactions: [] };
+    }).sort((a, b) => a.month.localeCompare(b.month));
+  }
+  function money(n) { return '৳' + (Number(n) || 0).toLocaleString('en-BD', {maximumFractionDigits: 2}); }
   function showAccount() {
-    const acc = (appData.teacherAccounts || {})[q('id').value] || {};
+    const id = q('id').value;
+    const acc = (appData.teacherAccounts || {})[id] || {};
     q('user').value = acc.username || ''; q('pass').value = acc.password || '';
-    q('info').textContent = lines((appData.teacherPay || {})[q('id').value] || []);
+    const records = teacherMonthRecords(id);
+    const totalDue = records.reduce((s, p) => s + p.amount, 0);
+    const totalPaid = records.reduce((s, p) => s + p.paidAmount, 0);
+    const totalBalance = totalDue - totalPaid;
+    q('info').innerHTML = `<div class="grid sm:grid-cols-3 gap-2">
+      <div class="rounded-xl bg-slate-100 p-3">মোট নির্ধারিত: <b>${money(totalDue)}</b></div>
+      <div class="rounded-xl bg-emerald-50 p-3">মোট পরিশোধ: <b>${money(totalPaid)}</b></div>
+      <div class="rounded-xl bg-amber-50 p-3">মোট বকেয়া: <b>${money(totalBalance)}</b></div></div>` +
+      (records.map(p => `<div class="border rounded-xl p-3 space-y-1">
+        <b>${p.month}</b> · নির্ধারিত ${money(p.amount)} · জমা ${money(p.paidAmount)} · বকেয়া ${money(Math.max(0, p.amount-p.paidAmount))}
+        <div class="text-xs text-slate-600">${p.transactions.length ? p.transactions.map(t => `${t.date || 'তারিখ নেই'}: ${money(t.amount)}`).join('<br>') : 'পুরোনো রেকর্ড: পৃথক জমার ইতিহাস সংরক্ষিত ছিল না।'}</div>
+      </div>`).join('') || '<p>এখনো কোনো হিসাব নেই।</p>');
+    const current = records.find(p => p.month === q('month').value);
+    if (current) q('amount').value = current.amount;
+    const log = Array.isArray(appData.teacherDeletionLog) ? appData.teacherDeletionLog : [];
+    const logEl = q('delete-log');
+    const archived = Array.isArray(appData.deletedTeachers) ? appData.deletedTeachers : [];
+    if (logEl) logEl.innerHTML = `<b>সাবেক শিক্ষক ও অপসারণের রেকর্ড (${archived.length})</b>` + (archived.length ? archived.map(x => {
+      const t = x.teacher || {};
+      const payroll = Array.isArray(x.payroll) ? x.payroll : [];
+      return `<div class="rounded-xl bg-slate-50 border p-3 text-xs space-y-1"><b>${t.name || 'নাম নেই'} · ID: ${t.id || '—'}</b><div>অপসারণ: ${new Date(x.archivedAt).toLocaleString('bn-BD')} · কারণ: ${String(x.reason || '').replace(/[<>]/g,'')}</div><div>সংরক্ষিত বেতন রেকর্ড: ${payroll.length} মাস · লগইন তথ্য: ${x.account ? 'আর্কাইভে আছে' : 'নেই'}</div>${payroll.map(p => `<div>${p.month}: নির্ধারিত ${money(p.amount)} · জমা ${money(p.paidAmount ?? (p.paid ? p.amount : 0))}</div>`).join('')}</div>`;
+    }).join('') : '<p class="text-xs text-slate-500">এখনো কোনো সাবেক শিক্ষক নেই।</p>');
   }
   const renderTeachers = renderAdminTeachers;
   renderAdminTeachers = function () {
@@ -2027,8 +2168,20 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     q('id').replaceChildren(...appData.teachers.map(t => new Option(t.name, t.id)));
     if (appData.teachers.some(t => t.id === old)) q('id').value = old;
     showAccount();
+    refreshAdminPaymentRequests();
   };
-  q('id').onchange = showAccount;
+  q('id').onchange = () => { showAccount(); refreshAdminPaymentRequests(); };
+  q('month').onchange = async () => {
+    const id = q('id').value, month = q('month').value;
+    const p = teacherMonthRecords(id).find(x => x.month === month);
+    q('amount').value = p ? p.amount : '';
+    q('paid-amount').value = '';
+    if (!p && id && month && isAdmin) {
+      const result = await db.rpc('admin_list_teacher_payments');
+      const found = !result.error && (result.data || []).find(x => x.teacher_id === id && x.pay_month === month);
+      if (found) q('amount').value = found.salary_amount;
+    }
+  };
   q('save').onclick = () => {
     const id = q('id').value, username = q('user').value.trim().toLowerCase(), password = q('pass').value.trim();
     const all = appData.teacherAccounts || (appData.teacherAccounts = {});
@@ -2036,23 +2189,84 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     if (Object.keys(all).some(k => k !== id && all[k].username === username)) return showToast('এই ইউজার নেম আগে থেকেই আছে।', 'error');
     all[id] = { username, password }; saveData(); showToast('লগইন সংরক্ষিত হয়েছে।');
   };
-  q('pay').onclick = () => {
-    const id = q('id').value, month = q('month').value, amount = Number(q('amount').value);
-    if (!id || !month || !(amount > 0)) return showToast('মাস ও টাকার পরিমাণ দিন।', 'error');
-    const all = appData.teacherPay || (appData.teacherPay = {});
-    all[id] = (all[id] || []).filter(p => p.month !== month).concat({ month, amount, paid: !!q('paid').value })
-      .sort((x, y) => x.month.localeCompare(y.month));
-    saveData(); showAccount(); showToast('বেতনের হিসাব সংরক্ষিত হয়েছে।');
+  async function refreshAdminPaymentRequests() {
+    const target = q('server-payments');
+    if (!target) return;
+    if (!isAdmin) { target.textContent = 'অ্যাডমিন লগইন করলে নিশ্চিতকরণের অবস্থা দেখা যাবে।'; return; }
+    const { data, error } = await db.rpc('admin_list_teacher_payments');
+    if (error) {
+      target.innerHTML = '<p class="text-sm text-amber-700">অনুমোদনভিত্তিক পেমেন্ট হিসাব চালু করতে database_setup.sql একবার Supabase SQL Editor-এ চালাতে হবে।</p>';
+      return;
+    }
+    const allRows = data || [];
+    const rows = allRows.filter(x => x.teacher_id === q('id').value);
+    const archived = Array.isArray(appData.deletedTeachers) ? appData.deletedTeachers : [];
+    const archivedHistory = archived.map(a => {
+      const teacher = a.teacher || {};
+      const history = allRows.filter(x => x.teacher_id === teacher.id);
+      if (!history.length) return '';
+      return `<div class="rounded-xl border p-3 text-xs space-y-1"><b>সাবেক শিক্ষক: ${teacher.name || 'নাম নেই'} · ${teacher.id || ''}</b>${history.map(x => `<div>${x.pay_month} · ${money(x.amount)} · ${x.status === 'confirmed' ? 'শিক্ষক নিশ্চিত করেছেন' : x.status === 'rejected' ? 'প্রত্যাখ্যাত' : 'অপেক্ষমাণ'}</div>`).join('')}</div>`;
+    }).join('');
+    if (q('delete-log') && archivedHistory) q('delete-log').innerHTML += '<div class="border-t pt-2 space-y-2"><b>সাবেক শিক্ষকদের সার্ভার-সংরক্ষিত পেমেন্ট ইতিহাস</b>' + archivedHistory + '</div>';
+    const confirmedTotal = rows.filter(x => x.status === 'confirmed').reduce((sum, x) => sum + Number(x.amount || 0), 0);
+    const pendingTotal = rows.filter(x => x.status === 'pending').reduce((sum, x) => sum + Number(x.amount || 0), 0);
+    const monthSummary = [...new Set(rows.map(x => x.pay_month))].sort().map(month => {
+      const mr = rows.filter(x => x.pay_month === month);
+      const salary = Number(mr[0]?.salary_amount || 0);
+      const paid = mr.filter(x => x.status === 'confirmed').reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      const pending = mr.filter(x => x.status === 'pending').reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      return `<div class="rounded-lg bg-slate-50 p-2 text-xs"><b>${month}</b> · নির্ধারিত ${money(salary)} · নিশ্চিত পরিশোধ ${money(paid)} · বকেয়া ${money(Math.max(0, salary-paid))} · অপেক্ষমাণ ${money(pending)}</div>`;
+    }).join('');
+    target.innerHTML = `<div class="grid sm:grid-cols-3 gap-2"><div class="rounded-lg bg-emerald-50 p-2">নিশ্চিত পরিশোধ: <b>${money(confirmedTotal)}</b></div><div class="rounded-lg bg-amber-50 p-2">অপেক্ষমাণ: <b>${money(pendingTotal)}</b></div><div class="rounded-lg bg-slate-100 p-2">লেনদেন: <b>${rows.length}</b></div></div><b>মাসভিত্তিক হিসাব ও পেমেন্ট ইতিহাস</b>` + monthSummary + (rows.length ? rows.map(x => {
+      const status = x.status === 'confirmed' ? 'শিক্ষক নিশ্চিত করেছেন' : x.status === 'rejected' ? 'শিক্ষক প্রত্যাখ্যান করেছেন' : 'শিক্ষকের নিশ্চিতকরণ অপেক্ষমাণ';
+      const color = x.status === 'confirmed' ? 'emerald' : x.status === 'rejected' ? 'red' : 'amber';
+      return `<div class="border rounded-xl p-3 text-xs space-y-1"><div class="flex flex-wrap justify-between gap-2"><b>${x.pay_month}</b><span class="text-${color}-700 font-bold">${status}</span></div><div>পরিমাণ: <b>${money(x.amount)}</b> · এন্ট্রি: ${new Date(x.created_at).toLocaleString('bn-BD')}</div><div>শিক্ষক নিশ্চিত: ${x.confirmed_at ? new Date(x.confirmed_at).toLocaleString('bn-BD') : '—'}</div>${x.note ? `<div>মন্তব্য: ${String(x.note).replace(/[<>]/g,'')}</div>` : ''}</div>`;
+    }).join('') : '<p class="text-xs text-slate-500">এই শিক্ষকের কোনো নতুন পেমেন্ট অনুরোধ নেই।</p>');
+  }
+  q('pay').onclick = async () => {
+    const id = q('id').value, month = q('month').value;
+    const amountRaw = q('amount').value.trim(), paymentRaw = q('paid-amount').value.trim();
+    const salary = Number(amountRaw), payment = Number(paymentRaw), date = q('date').value;
+    if (!id || !month || amountRaw === '' || !Number.isFinite(salary) || salary <= 0 || paymentRaw === '' || !Number.isFinite(payment) || payment <= 0 || !date) return showToast('শিক্ষক, মাসিক বেতন, প্রদানের পরিমাণ ও তারিখ সঠিকভাবে দিন।', 'error');
+    const { data, error } = await db.rpc('admin_create_teacher_payment', {
+      p_teacher_id: id, p_month: month, p_salary_amount: salary, p_amount: payment, p_payment_date: date
+    });
+    if (error) return showToast('পেমেন্ট অনুরোধ তৈরি হয়নি। database_setup.sql চালানো হয়েছে কি না যাচাই করুন।', 'error');
+    q('paid-amount').value = '';
+    await refreshAdminPaymentRequests();
+    showToast('পেমেন্ট অনুরোধ শিক্ষকের প্রোফাইলে পাঠানো হয়েছে। শিক্ষক নিশ্চিত না করা পর্যন্ত এটি বকেয়া/অপেক্ষমাণ থাকবে।');
   };
-  function showPay(list) {
+  function showPay(list, legacyPay = []) {
     let card = document.getElementById('tp-pay');
     if (!card) {
       card = document.createElement('div'); card.id = 'tp-pay';
-      card.className = 'bg-white rounded-2xl border border-slate-200 p-5 mt-5 text-sm';
-      card.style.whiteSpace = 'pre-line';
+      card.className = 'bg-white rounded-2xl border border-slate-200 p-5 mt-5 text-sm space-y-3';
       document.getElementById('teacher-view').append(card);
     }
-    card.textContent = 'মাসিক বেতন ও বকেয়া\n' + lines(list);
+    const rows = Array.isArray(list) ? list : [];
+    const legacy = Array.isArray(legacyPay) ? legacyPay : [];
+    const legacyHtml = legacy.length ? '<div class="border-t pt-3 space-y-2"><b>আগের সংরক্ষিত বেতন হিসাব</b>' + legacy.map(p => {
+      const paid = Array.isArray(p.transactions) ? p.transactions.reduce((sum,t)=>sum+(Number(t.amount)||0),0) : (p.paid ? Number(p.amount)||0 : Number(p.paidAmount)||0);
+      return `<div class="rounded-lg bg-slate-50 p-2 text-xs">${p.month}: নির্ধারিত ${money(p.amount)} · পরিশোধিত ${money(paid)} · বকেয়া ${money(Math.max(0,(Number(p.amount)||0)-paid))}</div>`;
+    }).join('') + '</div>' : '';
+    card.innerHTML = '<h3 class="font-bold text-lg">মাসিক বেতন ও পেমেন্ট নিশ্চিতকরণ</h3>' + (rows.length ? rows.map(p => {
+      const status = p.status === 'confirmed' ? 'নিশ্চিত / পরিশোধিত' : p.status === 'rejected' ? 'প্রত্যাখ্যাত — অ্যাডমিন যাচাই করবেন' : 'অপেক্ষমাণ — টাকা বুঝে পেলে নিশ্চিত করুন';
+      const action = p.status === 'pending' ? `<div class="flex flex-wrap gap-2 pt-2"><button type="button" data-payment-confirm="${p.id}" class="px-3 py-2 rounded-lg bg-emerald-700 text-white font-bold">হ্যাঁ, টাকা বুঝে পেয়েছি</button><button type="button" data-payment-reject="${p.id}" class="px-3 py-2 rounded-lg bg-rose-100 text-rose-800 font-bold">টাকা বুঝে পাইনি</button></div>` : '';
+      return `<div class="border rounded-xl p-3 space-y-2"><div class="flex flex-wrap justify-between gap-2"><b>${p.pay_month}</b><b>${money(p.amount)}</b></div><div class="text-xs text-slate-600">${status}</div><div class="text-xs text-slate-500">অ্যাডমিন এন্ট্রির তারিখ: ${new Date(p.created_at).toLocaleString('bn-BD')} · প্রদানের তারিখ: ${p.payment_date}</div>${action}</div>`;
+    }).join('') : '<p class="text-slate-500">এখনো কোনো পেমেন্ট অনুরোধ নেই।</p>') + legacyHtml;
+    card.querySelectorAll('[data-payment-confirm]').forEach(b => b.onclick = () => respondToPayment(b.dataset.paymentConfirm, true));
+    card.querySelectorAll('[data-payment-reject]').forEach(b => b.onclick = () => respondToPayment(b.dataset.paymentReject, false));
+  }
+  async function respondToPayment(paymentId, confirmed) {
+    const note = confirmed ? '' : (prompt('টাকা বুঝে না পেলে কারণ লিখুন:') || '').trim();
+    if (!confirmed && note.length < 3) return showToast('প্রত্যাখ্যানের কারণ অন্তত ৩ অক্ষরে লিখুন।', 'error');
+    const { data, error } = await db.rpc('teacher_respond_to_payment', {
+      p_id: tAuth.p_id, p_pass: tAuth.p_pass, p_payment_id: paymentId,
+      p_confirm: confirmed, p_note: note
+    });
+    if (error || !data) return showToast('উত্তর সংরক্ষণ হয়নি। আবার চেষ্টা করুন।', 'error');
+    showPay(data, currentTeacherLegacyPay);
+    showToast(confirmed ? 'পেমেন্ট বুঝে পাওয়া নিশ্চিত হয়েছে।' : 'পেমেন্ট প্রত্যাখ্যানের তথ্য অ্যাডমিনকে পাঠানো হয়েছে।');
   }
 
   // বাছাই করা তারিখের মাসে কতদিন উপস্থিত ও অনুপস্থিত
