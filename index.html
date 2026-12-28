@@ -1683,17 +1683,14 @@
 
         function previewGalleryPhoto(e) {
             const file = e.target.files?.[0];
-            if (!file) {
-                uploadedGalleryPhotoData = '';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = () => {
-                uploadedGalleryPhotoData = String(reader.result || '');
+            e.target.value = '';
+            uploadedGalleryPhotoData = '';
+            if (!file) return;
+            cropPhoto(file, 900, 600, data => {
+                uploadedGalleryPhotoData = data;
                 const img = document.getElementById('g-preview');
-                if (img && uploadedGalleryPhotoData) img.src = uploadedGalleryPhotoData;
-            };
-            reader.readAsDataURL(file);
+                if (img) img.src = data;
+            });
         }
 
         function handleAddGalleryPhoto(e) {
@@ -2395,21 +2392,13 @@ html.dark *{border-color:#475569}
 
     window.previewLeadershipPhoto = function (e, role) {
         const file = e.target.files?.[0];
+        e.target.value = '';
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-            const dataUrl = String(reader.result || '');
-            if (role === 'ht') {
-                uploadedHtPhoto = dataUrl;
-                const img = document.getElementById('set-ht-preview');
-                if (img) img.src = dataUrl;
-            } else {
-                uploadedAtPhoto = dataUrl;
-                const img = document.getElementById('set-at-preview');
-                if (img) img.src = dataUrl;
-            }
-        };
-        reader.readAsDataURL(file);
+        cropPhoto(file, 800, 600, dataUrl => {
+            if (role === 'ht') uploadedHtPhoto = dataUrl; else uploadedAtPhoto = dataUrl;
+            const img = document.getElementById(`set-${role}-preview`);
+            if (img) img.src = dataUrl;
+        });
     };
 
     function getLeadership() {
@@ -2473,21 +2462,26 @@ html.dark *{border-color:#475569}
 
     const oldSaveSettings = handleSaveSettings;
     handleSaveSettings = function (e) {
-        oldSaveSettings(e);
+        // আগের ছবি ও ভর্তি-বন্ধের সেটিং আগে ধরে রাখা, নইলে সেভ করলে মুছে যায়
+        const keep = { ...appData.institution };
         const { ht, at } = getLeadership();
+        oldSaveSettings(e);
+        appData.institution = { ...keep, ...appData.institution };
         const val = id => (document.getElementById(id)?.value || '').trim();
         appData.institution.headTeacher = {
             name: val('set-ht-name') || ht.name,
             designation: val('set-ht-desig') || 'Head Teacher',
-            photo: uploadedHtPhoto || val('set-ht-photo-url') || ht.photo,
+            photo: uploadedHtPhoto || (val('set-ht-photo-url').includes('placehold.co') ? '' : val('set-ht-photo-url')) || ht.photo,
             bio: val('set-ht-bio') || ht.bio
         };
         appData.institution.assistantTeacher = {
             name: val('set-at-name') || at.name,
             designation: val('set-at-desig') || 'Assistant Teacher',
-            photo: uploadedAtPhoto || val('set-at-photo-url') || at.photo,
+            photo: uploadedAtPhoto || (val('set-at-photo-url').includes('placehold.co') ? '' : val('set-at-photo-url')) || at.photo,
             bio: val('set-at-bio') || at.bio
         };
+        // ফাইল থেকে দেওয়া ছবি পরের সেভে যেন পুরোনো লিংক দিয়ে বদলে না যায়
+        [['ht', uploadedHtPhoto], ['at', uploadedAtPhoto]].forEach(([r, p]) => { if (p) document.getElementById(`set-${r}-photo-url`).value = ''; });
         uploadedHtPhoto = '';
         uploadedAtPhoto = '';
         saveData();
@@ -2495,6 +2489,78 @@ html.dark *{border-color:#475569}
     };
 
     renderHome();
+})();
+</script>
+<script>
+  window.cropPhoto = function (file, W, H, done) {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onerror = () => showToast('এই ছবিটা পড়া যায়নি। JPG ছবি দিন।', 'error');
+    im.onload = () => {
+      const w = Math.min(320, window.innerWidth - 32);
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;padding:16px';
+      wrap.innerHTML = `<b>ছবি টেনে সরান, নিচের দাগ দিয়ে বড়-ছোট করুন</b>
+        <canvas width="${W}" height="${H}" style="width:${w}px;height:${w * H / W}px;border:2px solid #fbbf24;border-radius:16px;touch-action:none;background:#000"></canvas>
+        <input type="range" min="1" max="4" step="0.01" value="1" aria-label="জুম" style="width:280px">
+        <div style="display:flex;gap:12px"><button type="button" style="padding:10px 22px;border-radius:12px;background:#475569">বাতিল</button>
+        <button type="button" style="padding:10px 22px;border-radius:12px;background:#047857;font-weight:700">কেটে নিন</button></div>`;
+      document.body.append(wrap);
+      const c = wrap.querySelector('canvas'), g = c.getContext('2d'), zoom = wrap.querySelector('input');
+      const [cancel, ok] = wrap.querySelectorAll('button');
+      const base = Math.max(W / im.width, H / im.height);
+      let x = (W - im.width * base) / 2, y = (H - im.height * base) / 2, k = base, last = null;
+      const draw = () => {
+        x = Math.min(0, Math.max(W - im.width * k, x));
+        y = Math.min(0, Math.max(H - im.height * k, y));
+        g.clearRect(0, 0, W, H); g.drawImage(im, x, y, im.width * k, im.height * k);
+      };
+      zoom.oninput = () => {
+        const nk = base * zoom.value;
+        x = W / 2 - (W / 2 - x) * nk / k; y = H / 2 - (H / 2 - y) * nk / k; k = nk; draw();
+      };
+      c.onpointerdown = e => { last = e; c.setPointerCapture(e.pointerId); };
+      c.onpointermove = e => {
+        if (!last) return;
+        const r = W / c.clientWidth;
+        x += (e.clientX - last.clientX) * r; y += (e.clientY - last.clientY) * r; last = e; draw();
+      };
+      c.onpointerup = c.onpointercancel = () => { last = null; };
+      const close = () => { wrap.remove(); URL.revokeObjectURL(url); };
+      cancel.onclick = close;
+      ok.onclick = () => { done(c.toDataURL('image/jpeg', 0.8)); close(); };
+      draw();
+    };
+    im.src = url;
+  };
+</script>
+<script>
+(function () {
+  const shrink = (file, done) => cropPhoto(file, 240, 240, done);
+  previewTeacherPhoto = function (e) {
+    const f = e.target.files?.[0];
+    uploadedTeacherPhotoData = '';
+    e.target.value = '';
+    if (f) shrink(f, data => { uploadedTeacherPhotoData = data; document.getElementById('t-photo-preview').src = data; });
+  };
+  // আগে যোগ করা শিক্ষকের ছবি দেওয়া বা বদলানো
+  const render = renderAdminTeachers;
+  renderAdminTeachers = function () {
+    render();
+    [...document.getElementById('admin-teachers-list').children].forEach((row, i) => {
+      const t = appData.teachers[i];
+      if (!t) return;
+      const label = document.createElement('label');
+      label.className = 'shrink-0 px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-xs cursor-pointer';
+      label.textContent = 'ছবি দিন';
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*'; input.hidden = true;
+      input.onchange = () => input.files[0] && shrink(input.files[0], data => {
+        t.photo = data; saveData(); renderHome(); showToast('শিক্ষকের ছবি সংরক্ষিত হয়েছে।');
+      });
+      label.append(input);
+      row.lastElementChild.before(label);
+    });
+  };
 })();
 </script>
 </body>
