@@ -289,7 +289,7 @@
                                 <th class="p-3">রোল</th>
                                 <th class="p-3">নাম</th>
                                 <th class="p-3">পিতার নাম</th>
-                                <th class="p-3">পাসওয়ার্ড</th>
+                                <th class="p-3">পাসওয়ার্ড / রিসেট</th>
                                 <th class="p-3">মাসিক বেতন</th>
                                 <th class="p-3">বকেয়া</th>
                                 <th class="p-3">হিসাব ও ব্যবস্থা</th>
@@ -608,6 +608,21 @@
                             <tbody id="st-fees-tbody" class="divide-y"></tbody>
                         </table>
                     </div>
+                </div>
+                <div id="student-password-panel" class="border-t pt-5 space-y-3">
+                    <h3 class="text-lg font-bold text-emerald-950">পাসওয়ার্ড পরিবর্তন (ঐচ্ছিক)</h3>
+                    <p class="text-xs text-slate-600">শিক্ষার্থী অথবা অভিভাবক চাইলে পাসওয়ার্ড পরিবর্তন করতে পারবেন। পরিবর্তন বাধ্যতামূলক নয়।</p>
+                    <form id="student-password-form" class="grid sm:grid-cols-3 gap-3" autocomplete="off">
+                      <label class="text-sm font-semibold">পুরাতন পাসওয়ার্ড<input id="student-old-pass" type="password" required class="mt-1 w-full px-3 py-2 rounded-xl border" /></label>
+                      <label class="text-sm font-semibold">নতুন পাসওয়ার্ড<input id="student-new-pass" type="password" required minlength="8" class="mt-1 w-full px-3 py-2 rounded-xl border" /></label>
+                      <label class="text-sm font-semibold">কনফার্ম পাসওয়ার্ড<input id="student-confirm-pass" type="password" required minlength="8" class="mt-1 w-full px-3 py-2 rounded-xl border" /></label>
+                      <div class="sm:col-span-3 flex flex-wrap gap-2">
+                        <button type="button" onclick="togglePasswordVisibility('student-old-pass', this)" aria-label="পুরাতন পাসওয়ার্ড দেখুন" class="px-3 py-2 rounded-lg bg-slate-100 text-lg">👁</button>
+                        <button type="button" onclick="togglePasswordVisibility('student-new-pass', this)" aria-label="নতুন পাসওয়ার্ড দেখুন" class="px-3 py-2 rounded-lg bg-slate-100 text-lg">👁</button>
+                        <button type="button" onclick="togglePasswordVisibility('student-confirm-pass', this)" aria-label="কনফার্ম পাসওয়ার্ড দেখুন" class="px-3 py-2 rounded-lg bg-slate-100 text-lg">👁</button>
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold">পাসওয়ার্ড পরিবর্তন</button>
+                      </div>
+                    </form>
                 </div>
             </div>
         </section>
@@ -1229,11 +1244,14 @@
                     <td class="p-3 font-bold">${s.roll}</td>
                     <td class="p-3 font-semibold">${s.name}</td>
                     <td class="p-3">${s.father}</td>
-                    <td class="p-3 font-mono text-xs text-slate-600">${s.password || 'student123'}</td>
+                    <td class="p-3 text-xs text-slate-600">পাসওয়ার্ড নিরাপদে সংরক্ষিত</td>
                     <td class="p-3">৳${s.monthlyFee}</td>
                     <td class="p-3 font-bold text-red-600">৳${calcStudentDue(s)}</td>
                     <td class="p-3 whitespace-nowrap space-x-1">
                         <button type="button" onclick="openLedgerModal('${s.id}')" class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">হিসাব দেখুন</button>
+                        <button type="button" onclick="adminResetStudentPassword('${s.id}')" class="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">পাসওয়ার্ড রিসেট</button>
+                        <button type="button" onclick="adminChangeStudentUsername('${s.id}')" class="px-3 py-1 rounded-lg bg-blue-100 text-blue-900 text-xs font-bold">ইউজারনেম পরিবর্তন</button>
+                        <button type="button" onclick="adminViewStudentPasswordHistory('${s.id}')" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">পরিবর্তনের ইতিহাস</button>
                         <button type="button" onclick="openDeleteStudentModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 text-xs font-bold">মুছুন</button>
                     </td>
                 </tr>
@@ -1367,6 +1385,8 @@
             document.getElementById('add-student-form')?.reset();
             document.getElementById('ns-fee').value = 500;
             document.getElementById('ns-password').value = 'student123';
+            const usernamePreview = document.getElementById('ns-username');
+            if (usernamePreview && typeof generateUniqueStudentUsername === 'function') usernamePreview.value = generateUniqueStudentUsername();
             autoFillNextRoll();
             openModal('add-student-modal');
         }
@@ -1388,7 +1408,12 @@
                 const roll = document.getElementById('ns-roll').value.trim() || '01';
                 const monthlyFee = Number(document.getElementById('ns-fee').value || 500);
                 const phone = document.getElementById('ns-phone').value.trim();
-                const password = document.getElementById('ns-password').value.trim() || 'student123';
+                const usernameInput = document.getElementById('ns-username');
+                const used = new Set(appData.students.map(x => String(x.username || '')));
+                let username = '';
+                do { username = generateUniqueStudentUsername(); } while (used.has(username));
+                if (usernameInput) usernameInput.value = username;
+                const password = username;
 
                 const id = 'STD-2026-' + String(appData.students.length + 1).padStart(3, '0');
                 const currentMonth = new Date().toLocaleDateString('bn-BD', { month: 'long' });
@@ -1402,6 +1427,7 @@
                     className,
                     phone,
                     email: '',
+                    username,
                     password,
                     monthlyFee,
                     fees: [{ month: currentMonth, amount: monthlyFee, paid: false, date: '' }]
@@ -1520,9 +1546,10 @@
             a.status = 'Approved';
             const roll = String(appData.students.filter(s => s.className === a.className).length + 1).padStart(2, '0');
             const id = 'STD-2026-' + String(appData.students.length + 1).padStart(3, '0');
+            const username = generateUniqueStudentUsername();
             appData.students.push({
-                id, roll, name: a.name, father: a.father, mother: a.mother, className: a.className,
-                phone: a.phone, email: '', password: 'student123', monthlyFee: 500,
+                id, username, roll, name: a.name, father: a.father, mother: a.mother, className: a.className,
+                phone: a.phone, email: '', password: username, monthlyFee: 500,
                 fees: [{ month: 'জানুয়ারি', amount: 500, paid: false, date: '' }]
             });
             saveData();
@@ -1933,11 +1960,24 @@
 // Supabase-এর Project URL ও anon (public) key এখানে বসান। service_role key কখনো বসাবেন না।
 const SB_URL = 'https://oyrwdytqhicpgkgpbxrw.supabase.co';
 const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
+function generateUniqueStudentUsername() {
+  const used = new Set((appData.students || []).map(s => String(s.username || '')));
+  let candidate;
+  do {
+    const bytes = new Uint32Array(2);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else { bytes[0] = Math.floor(Math.random() * 0xffffffff); bytes[1] = Math.floor(Math.random() * 0xffffffff); }
+    const value = (BigInt(bytes[0]) << 32n) | BigInt(bytes[1]);
+    candidate = String(100000000000n + (value % 900000000000n));
+  } while (used.has(candidate));
+  return candidate;
+}
+
 (function () {
   // ইউজারনেমের ঘর
   const pw = document.getElementById('ns-password');
   const un = pw.cloneNode();
-  un.id = 'ns-username'; un.value = ''; un.required = false; un.placeholder = 'ইউজার নেম (ইংরেজিতে)';
+  un.id = 'ns-username'; un.value = ''; un.required = false; un.readOnly = true; un.placeholder = 'স্বয়ংক্রিয় ১২ সংখ্যার ইউজারনেম';
   pw.insertAdjacentElement('afterend', un);
   const addStudent = handleAddStudentSubmit;
   handleAddStudentSubmit = function (e) {
@@ -1948,7 +1988,7 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     const before = new Set(appData.students.map(s => s.id));
     addStudent(e);
     const added = appData.students.find(s => !before.has(s.id));
-    if (added && name) { added.username = name; saveData(); un.value = ''; }
+    if (added) { if (name) { added.username = name; saveData(); } un.value = ''; }
   };
   const login = handleLogin;
   if (!SB_URL || !SB_KEY || !window.supabase) {
@@ -2000,7 +2040,70 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
 
   function enter(user, view) {
     currentUser = user; closeModal('login-modal'); updateNavAuthButton(); switchMainView(view);
+    if (view === 'student') bindStudentPasswordForm();
   }
+
+  function bindStudentPasswordForm() {
+    const form = document.getElementById('student-password-form');
+    if (!form || form.dataset.bound === '1') return;
+    form.dataset.bound = '1';
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPass = document.getElementById('student-old-pass').value;
+      const newPass = document.getElementById('student-new-pass').value;
+      const confirmPass = document.getElementById('student-confirm-pass').value;
+      if (newPass.length < 8) return showToast('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।', 'error');
+      if (newPass !== confirmPass) return showToast('নতুন ও কনফার্ম পাসওয়ার্ড মিলছে না।', 'error');
+      const { data, error } = await db.rpc('student_change_password', {
+        p_id: currentUser.id, p_old_pass: oldPass, p_new_pass: newPass, p_confirm_pass: confirmPass
+      });
+      if (error || !data?.ok) return showToast('পুরাতন পাসওয়ার্ড ভুল অথবা পরিবর্তন করা যায়নি।', 'error');
+      form.reset();
+      showToast('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।');
+    });
+  }
+
+  window.adminResetStudentPassword = async function (studentId) {
+    if (!isAdmin) return showToast('শুধু অ্যাডমিন পাসওয়ার্ড রিসেট করতে পারবেন।', 'error');
+    const student = (appData.students || []).find(x => String(x.id) === String(studentId));
+    if (!student) return showToast('শিক্ষার্থী পাওয়া যায়নি।', 'error');
+    const firstConfirm = confirm(`সতর্কতা: ${student.name} (ID: ${studentId})-এর পাসওয়ার্ড রিসেট করতে যাচ্ছেন।\nএতে তার বর্তমান পাসওয়ার্ড সঙ্গে সঙ্গে অকার্যকর হবে।\n\nআপনি কি এগোতে চান?`);
+    if (!firstConfirm) return;
+    const typedId = (prompt(`ভুলবশত রিসেট ঠেকাতে শিক্ষার্থীর ID হুবহু লিখুন:\n${studentId}`) || '').trim();
+    if (typedId !== String(studentId)) return showToast('ID মেলেনি। রিসেট বাতিল করা হয়েছে।', 'error');
+    const finalConfirm = confirm('শেষবার নিশ্চিত করুন: এই শিক্ষার্থীর পাসওয়ার্ড এখনই রিসেট করবেন?');
+    if (!finalConfirm) return showToast('রিসেট বাতিল করা হয়েছে।');
+    const bytes = new Uint32Array(2); crypto.getRandomValues(bytes);
+    const temporary = String(100000000000 + ((bytes[0] * 4294967296 + bytes[1]) % 900000000000));
+    const { data, error } = await db.rpc('admin_reset_student_password', {
+      p_student_id: studentId, p_new_password: temporary, p_confirm_student_id: typedId
+    });
+    if (error || !data?.ok) return showToast('পাসওয়ার্ড রিসেট হয়নি। অ্যাডমিন অনুমতি ও নিশ্চিতকরণ যাচাই করুন।', 'error');
+    alert('নতুন অস্থায়ী পাসওয়ার্ড (শুধু এইবার দেখানো হবে): ' + temporary + '\nশিক্ষার্থী/অভিভাবককে নিরাপদভাবে দিন। পরবর্তী সময়ে এটি আর দেখা যাবে না।');
+    showToast('পাসওয়ার্ড সফলভাবে রিসেট হয়েছে।');
+    if (typeof window.adminViewStudentPasswordHistory === 'function') window.adminViewStudentPasswordHistory(studentId);
+  };
+  window.adminChangeStudentUsername = async function (studentId) {
+    if (!isAdmin) return showToast('শুধু অ্যাডমিন ইউজারনেম পরিবর্তন করতে পারবেন।', 'error');
+    const next = (prompt('নতুন ১২ সংখ্যার ইউজারনেম লিখুন:') || '').trim();
+    if (!/^\d{12}$/.test(next)) return showToast('ইউজারনেম অবশ্যই ১২ সংখ্যার হতে হবে।', 'error');
+    const { data, error } = await db.rpc('admin_change_student_username', { p_student_id: studentId, p_new_username: next });
+    if (error || !data?.ok) return showToast('ইউজারনেম পরিবর্তন হয়নি। এটি আগে ব্যবহৃত হতে পারে।', 'error');
+    showToast('ইউজারনেম পরিবর্তন হয়েছে।');
+  };
+
+  window.adminViewStudentPasswordHistory = async function (studentId) {
+    if (!isAdmin) return showToast('শুধু অ্যাডমিন ইতিহাস দেখতে পারবেন।', 'error');
+    const { data, error } = await db.rpc('admin_student_password_history', { p_student_id: studentId });
+    if (error) return showToast('ইতিহাস লোড করা যায়নি।', 'error');
+    const actionLabels = {
+      student_change: 'শিক্ষার্থী/অভিভাবক অ্যাকাউন্ট থেকে পাসওয়ার্ড পরিবর্তন',
+      admin_reset: 'অ্যাডমিন পাসওয়ার্ড রিসেট করেছেন',
+      initial_setup: 'প্রাথমিক পাসওয়ার্ড সেট/নিরাপদ করা হয়েছে'
+    };
+    const rows = (data || []).map(x => `${actionLabels[x.action] || x.action}\nসময়: ${new Date(x.created_at).toLocaleString('bn-BD')}\nঅবস্থা: সফল`).join('\n\n');
+    alert('পাসওয়ার্ড পরিবর্তনের ইতিহাস\n(নিরাপত্তার কারণে আসল পাসওয়ার্ড দেখানো হয় না)\n\n' + (rows || 'কোনো ইতিহাস নেই।'));
+  };
 
   handleLogin = async function (e) {
     e.preventDefault();
@@ -2690,10 +2793,11 @@ html.dark *{border-color:#475569}
         a.status = 'Approved';
         const roll = String(appData.students.filter(s => s.className === a.className).length + 1).padStart(2, '0');
         const id = generateUniqueStudentId();
+        const username = generateUniqueStudentUsername();
         const currentMonth = new Date().toLocaleDateString('bn-BD', { month: 'long' });
         appData.students.push({
-            id, roll, name: a.name, father: a.father, mother: a.mother || '—',
-            className: a.className, phone: a.phone, email: '', password: 'student123',
+            id, username, roll, name: a.name, father: a.father, mother: a.mother || '—',
+            className: a.className, phone: a.phone, email: '', password: username,
             monthlyFee: 500,
             fees: [{ month: currentMonth, amount: 500, paid: false, date: '' }]
         });
@@ -2793,165 +2897,29 @@ addEventListener('hashchange',hash);hash();
 })();
 </script>
 <script>
+// নিরাপদ প্রাথমিক ইউজারনেম জেনারেশন: পুরোনো plaintext password দেখানো/এডিট করার ফিচার নেই।
 (function () {
   function gen12Digits() {
-    const year = String(new Date().getFullYear());
     const students = Array.isArray(appData.students) ? appData.students : [];
-    const seq = String(students.length + 1).padStart(4, '0');
-    let code = '';
+    let code;
     do {
-      let rand = '';
-      for (let i = 0; i < 4; i++) rand += Math.floor(Math.random() * 10);
-      code = year + seq + rand;
-    } while (students.some(s => String(s.username || '') === code || String(s.password || '') === code));
+      const bytes = new Uint32Array(2);
+      crypto.getRandomValues(bytes);
+      code = String(100000000000 + ((bytes[0] * 4294967296 + bytes[1]) % 900000000000));
+    } while (students.some(s => String(s.username || '') === code));
     return code;
   }
-
-  // নতুন শিক্ষার্থী যোগ করার মডালে ১২ সংখ্যার একই ইউজারনেম ও পাসওয়ার্ড অটো বসানো
   const origOpenAdd = openAddStudentModal;
   openAddStudentModal = function () {
     origOpenAdd();
     const code = gen12Digits();
     const un = document.getElementById('ns-username');
     const pw = document.getElementById('ns-password');
-    if (un) un.value = code;
-    if (pw) pw.value = code;
-  };
-
-  // শুধু অ্যাডমিন ইউজারনেম ও পাসওয়ার্ড বদলাতে পারবেন
-  window.editStudentCredentialsAdminOnly = function (studentId) {
-    if (currentUser?.role !== 'admin') {
-      showToast('শুধু অ্যাডমিন ইউজারনেম পরিবর্তন করতে পারবেন।', 'error');
-      return;
-    }
-    const s = (appData.students || []).find(x => x.id === studentId);
-    if (!s) return;
-
-    const currentUserName = s.username || gen12Digits();
-    const newUsername = prompt('নতুন ইউজারনেম (শুধু অ্যাডমিন বদলাতে পারেন, কমপক্ষে ১২ সংখ্যা):', currentUserName);
-    if (newUsername === null) return;
-    const cleanUser = newUsername.trim();
-    if (!/^\d{12,}$/.test(cleanUser)) {
-      showToast('ইউজারনেম কমপক্ষে ১২ সংখ্যার (0-9) হতে হবে।', 'error');
-      return;
-    }
-    if ((appData.students || []).some(x => x.id !== studentId && String(x.username || '') === cleanUser)) {
-      showToast('এই ইউজারনেম অন্য শিক্ষার্থীর জন্য ব্যবহৃত হচ্ছে।', 'error');
-      return;
-    }
-
-    const currentPass = s.password || cleanUser;
-    const newPass = prompt('নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর):', currentPass);
-    if (newPass === null) return;
-    const cleanPass = newPass.trim();
-    if (cleanPass.length < 6) {
-      showToast('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', 'error');
-      return;
-    }
-
-    s.username = cleanUser;
-    s.password = cleanPass;
-    saveData();
-    renderAdminStudents();
-    showToast(`${s.name}-এর ইউজারনেম ও পাসওয়ার্ড সংরক্ষিত হয়েছে।`);
-  };
-
-  // অ্যাডমিন টেবিলে 'ID/Pass বদলান' বাটন যুক্ত করা
-  const origRenderAdminStudents = renderAdminStudents;
-  renderAdminStudents = function () {
-    origRenderAdminStudents();
-    const cls = document.getElementById('fee-filter-class')?.value || '';
-    const q = (document.getElementById('fee-search-input')?.value || '').trim().toLowerCase();
-    const list = (appData.students || []).filter(s => {
-      const matchCls = !cls || s.className === cls;
-      const matchQ = !q || [s.id, s.roll, s.name, s.father, s.username].some(v => String(v || '').toLowerCase().includes(q));
-      return matchCls && matchQ;
-    });
-    const rows = document.querySelectorAll('#admin-students-tbody tr');
-    rows.forEach((tr, i) => {
-      const s = list[i];
-      if (!s) return;
-      const actionCell = tr.lastElementChild;
-      if (actionCell && !actionCell.querySelector('[data-admin-cred]')) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.dataset.adminCred = s.id;
-        btn.textContent = 'ID/Pass বদলান';
-        btn.className = 'px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold ml-1';
-        btn.onclick = () => window.editStudentCredentialsAdminOnly(s.id);
-        actionCell.appendChild(btn);
-      }
-    });
-  };
-
-  // স্টুডেন্ট ড্যাশবোর্ডে পাসওয়ার্ড পরিবর্তন বক্স (ইউজারনেম লকড)
-  function ensureStudentPasswordBox(student) {
-    const view = document.getElementById('student-view');
-    if (!view || !student) return;
-    let card = document.getElementById('st-password-card');
-    if (!card) {
-      card = document.createElement('div');
-      card.id = 'st-password-card';
-      card.className = 'mt-6 p-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-3 text-sm';
-      card.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-base font-bold text-emerald-950">পাসওয়ার্ড পরিবর্তন করুন</h3>
-          <span class="text-xs font-semibold text-slate-600">ইউজারনেম: <b id="st-locked-username" class="font-mono">—</b> (পরিবর্তনযোগ্য নয়)</span>
-        </div>
-        <form id="st-change-pass-form" class="grid sm:grid-cols-3 gap-3">
-          <input type="password" id="st-old-pass" required placeholder="বর্তমান পাসওয়ার্ড" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-          <input type="password" id="st-new-pass" required minlength="6" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">পাসওয়ার্ড আপডেট করুন</button>
-        </form>
-      `;
-      view.firstElementChild?.appendChild(card);
-
-      document.getElementById('st-change-pass-form').onsubmit = async function (e) {
-        e.preventDefault();
-        const s = (appData.students || []).find(x => x.id === currentUser?.id) || appData.students?.[0];
-        if (!s) return;
-        const oldPass = document.getElementById('st-old-pass').value;
-        const newPass = document.getElementById('st-new-pass').value.trim();
-        if (newPass.length < 6) {
-          showToast('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', 'error');
-          return;
-        }
-
-        const lookupId = s.username || s.id;
-        if (typeof SB_URL === 'string' && SB_URL && typeof SB_KEY === 'string' && SB_KEY && window.supabase) {
-          const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
-          const { error } = await sb.rpc('student_change_password', {
-            p_id: lookupId,
-            p_old_pass: oldPass,
-            p_new_pass: newPass
-          });
-          if (error) {
-            showToast('বর্তমান পাসওয়ার্ড ভুল বা সার্ভারে আপডেট করা যায়নি।', 'error');
-            return;
-          }
-        } else if (s.password !== oldPass) {
-          showToast('বর্তমান পাসওয়ার্ড ভুল।', 'error');
-          return;
-        }
-
-        s.password = newPass;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
-        e.target.reset();
-        showToast('পাসওয়ার্ড পরিবর্তন হয়েছে; অ্যাডমিন প্যানেলেও দেখা যাবে।');
-      };
-    }
-    const lockedEl = document.getElementById('st-locked-username');
-    if (lockedEl) lockedEl.textContent = student.username || student.id;
-  }
-
-  const origRenderStudent = renderStudentDashboard;
-  renderStudentDashboard = function () {
-    origRenderStudent();
-    const s = (appData.students || []).find(x => x.id === currentUser?.id) || appData.students?.[0];
-    ensureStudentPasswordBox(s);
+    if (un && !un.value) un.value = code;
+    // প্রাথমিক লগইন পাসওয়ার্ড একবার সেট করা হয়; সার্ভার trigger এটিকে bcrypt hash-এ রূপান্তর করবে।
+    if (pw && !pw.value) pw.value = code;
   };
 })();
 </script>
-
 </body>
 </html>
