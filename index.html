@@ -285,6 +285,7 @@
                         <thead>
                             <tr class="bg-emerald-50 text-emerald-950 border-b">
                                 <th class="p-3">ID</th>
+                                <th class="p-3">ইউজারনেম</th>
                                 <th class="p-3">শ্রেণি</th>
                                 <th class="p-3">রোল</th>
                                 <th class="p-3">নাম</th>
@@ -613,15 +614,54 @@
                     <h3 class="text-lg font-bold text-emerald-950">পাসওয়ার্ড পরিবর্তন (ঐচ্ছিক)</h3>
                     <p class="text-xs text-slate-600">শিক্ষার্থী অথবা অভিভাবক চাইলে পাসওয়ার্ড পরিবর্তন করতে পারবেন। পরিবর্তন বাধ্যতামূলক নয়।</p>
                     <form id="student-password-form" class="grid sm:grid-cols-3 gap-3" autocomplete="off">
-                      <label class="text-sm font-semibold">পুরাতন পাসওয়ার্ড<input id="student-old-pass" type="password" required class="mt-1 w-full px-3 py-2 rounded-xl border" /></label>
-                      <label class="text-sm font-semibold">নতুন পাসওয়ার্ড<input id="student-new-pass" type="password" required minlength="8" class="mt-1 w-full px-3 py-2 rounded-xl border" /></label>
-                      <label class="text-sm font-semibold">কনফার্ম পাসওয়ার্ড<input id="student-confirm-pass" type="password" required minlength="8" class="mt-1 w-full px-3 py-2 rounded-xl border" /></label>
-                      <div class="sm:col-span-3 flex flex-wrap gap-2">
-                        <button type="button" onclick="togglePasswordVisibility('student-old-pass', this)" aria-label="পুরাতন পাসওয়ার্ড দেখুন" class="px-3 py-2 rounded-lg bg-slate-100 text-lg">👁</button>
-                        <button type="button" onclick="togglePasswordVisibility('student-new-pass', this)" aria-label="নতুন পাসওয়ার্ড দেখুন" class="px-3 py-2 rounded-lg bg-slate-100 text-lg">👁</button>
-                        <button type="button" onclick="togglePasswordVisibility('student-confirm-pass', this)" aria-label="কনফার্ম পাসওয়ার্ড দেখুন" class="px-3 py-2 rounded-lg bg-slate-100 text-lg">👁</button>
-                        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold">পাসওয়ার্ড পরিবর্তন</button>
-                      </div>
+                        <div class="text-sm font-semibold">
+                            <label class="block mb-1">পুরাতন পাসওয়ার্ড</label>
+                            <div class="relative">
+                                <input id="student-old-pass" type="password" required class="w-full px-3 py-2 pr-11 rounded-xl border border-slate-300" />
+                                <button type="button" onclick="togglePasswordVisibility('student-old-pass', this)" aria-label="পুরাতন পাসওয়ার্ড দেখুন বা লুকান" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+                                    <svg class="w-5 h-5 eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                    <svg class="w-5 h-5 eye-closed hidden-view" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.956 9.956 0 012.293-3.95M6.228 6.228A9.956 9.956 0 0112 5c4.477 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21m-3.228-3.228L3 3"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-sm font-semibold">
+                            <label class="block mb-1">নতুন পাসওয়ার্ড</label>
+                            <div class="relative">
+                                <input id="student-new-pass" type="password" required minlength="8" class="w-full px-3 py-2 pr-11 rounded-xl border border-slate-300" />
+                                <button type="button" onclick="togglePasswordVisibility('student-new-pass', this)" aria-label="নতুন পাসওয়ার্ড দেখুন বা লুকান" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+                                    <svg class="w-5 h-5 eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                    <svg class="w-5 h-5 eye-closed hidden-view" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.956 9.956 0 012.293-3.95M6.228 6.228A9.956 9.956 0 0112 5c4.477 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21m-3.228-3.228L3 3"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-sm font-semibold">
+                            <label class="block mb-1">কনফার্ম পাসওয়ার্ড</label>
+                            <div class="relative">
+                                <input id="student-confirm-pass" type="password" required minlength="8" class="w-full px-3 py-2 pr-11 rounded-xl border border-slate-300" />
+                                <button type="button" onclick="togglePasswordVisibility('student-confirm-pass', this)" aria-label="কনফার্ম পাসওয়ার্ড দেখুন বা লুকান" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+                                    <svg class="w-5 h-5 eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                    <svg class="w-5 h-5 eye-closed hidden-view" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.956 9.956 0 012.293-3.95M6.228 6.228A9.956 9.956 0 0112 5c4.477 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21m-3.228-3.228L3 3"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-3 flex justify-end">
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">পাসওয়ার্ড পরিবর্তন</button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -1232,7 +1272,7 @@
             const q = document.getElementById('fee-search-input').value.trim().toLowerCase();
             const list = appData.students.filter(s => {
                 const matchCls = !cls || s.className === cls;
-                const matchQ = !q || [s.id, s.roll, s.name, s.father].some(v => String(v || '').toLowerCase().includes(q));
+                const matchQ = !q || [s.id, s.username, s.roll, s.name, s.father].some(v => String(v || '').toLowerCase().includes(q));
                 return matchCls && matchQ;
             });
             const countEl = document.getElementById('admin-students-count');
@@ -1240,6 +1280,7 @@
             document.getElementById('admin-students-tbody').innerHTML = list.map(s => `
                 <tr>
                     <td class="p-3 font-mono text-xs">${s.id}</td>
+                    <td class="p-3 font-mono text-xs font-bold text-emerald-800">${s.username || '—'}</td>
                     <td class="p-3">${s.className}</td>
                     <td class="p-3 font-bold">${s.roll}</td>
                     <td class="p-3 font-semibold">${s.name}</td>
@@ -1255,7 +1296,7 @@
                         <button type="button" onclick="openDeleteStudentModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 text-xs font-bold">মুছুন</button>
                     </td>
                 </tr>
-            `).join('') || '<tr><td colspan="9" class="p-4 text-center text-slate-500">কোনো শিক্ষার্থী পাওয়া যায়নি।</td></tr>';
+            `).join('') || '<tr><td colspan="10" class="p-4 text-center text-slate-500">কোনো শিক্ষার্থী পাওয়া যায়নি।</td></tr>';
         }
 
         let pendingDeleteStudentId = null;
