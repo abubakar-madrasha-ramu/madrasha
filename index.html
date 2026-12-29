@@ -2806,5 +2806,26 @@ addEventListener('hashchange',hash);hash();
   const out=logout;logout=function(){box.querySelectorAll('input').forEach(e=>e.value='');out();};
 })();
 </script>
+<script>
+(function(){
+  const esc=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const row=(title,u,pw)=>'<div class="p-3 rounded-xl border"><b>'+esc(title)+'</b><div>ইউজার নেম: <code>'+esc(u)+'</code></div><div>পাসওয়ার্ড: <code>'+esc(pw)+'</code></div></div>';
+  const list=document.getElementById('admin-class-teachers-list');
+  const box=document.createElement('div');box.className='mt-5 space-y-2 text-sm';
+  list.insertAdjacentElement('afterend',box);
+  function show(){
+    const acc=appData.teacherAccounts||{};
+    box.innerHTML='<h3 class="font-bold">শিক্ষকদের লগইন</h3>'+(appData.teachers.filter(t=>acc[t.id]).map(t=>row(t.name,acc[t.id].username,acc[t.id].password)).join('')||'<p>এখনো কোনো শিক্ষকের লগইন নেই।</p>');
+  }
+  const ct0=renderAdminClassTeachers;
+  renderAdminClassTeachers=function(){
+    ct0();
+    list.querySelectorAll(':scope > div').forEach((el,i)=>{const c=appData.classTeachers[i];if(!c)return;
+      const d=document.createElement('div');d.innerHTML='পাসওয়ার্ড: <code>'+esc(c.password)+'</code>';el.firstElementChild.appendChild(d);});
+    show();
+  };
+  const save0=saveData;saveData=function(){save0();show();};
+})();
+</script>
 </body>
 </html>
