@@ -1321,7 +1321,7 @@
             const month = document.getElementById('new-fee-month').value.trim();
             const s = appData.students.find(x => x.id === studentId);
             if (!month || !s) return;
-            s.fees.push({ month, amount: s.monthlyFee || 500, paid: false, date: '' });
+            s.fees.push({ month, amount: s.monthlyFee ?? 500, paid: false, date: '' });
             saveData();
             renderAdminStudents();
             openLedgerModal(studentId);
@@ -1938,7 +1938,7 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     return;
   }
 
-  const db = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+  const db = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } }); window.__db = db;
   // Pending money acknowledgements must be resolved before a teacher is archived.
   const deleteTeacherAfterCheck = deleteTeacher;
   deleteTeacher = async function (id) {
@@ -2187,12 +2187,12 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
       const salary = Number(mr[0]?.salary_amount || 0);
       const paid = mr.filter(x => x.status === 'confirmed').reduce((sum, x) => sum + Number(x.amount || 0), 0);
       const pending = mr.filter(x => x.status === 'pending').reduce((sum, x) => sum + Number(x.amount || 0), 0);
-      return `<div class="rounded-lg bg-slate-50 p-2 text-xs"><b>${month}</b> · নির্ধারিত ${money(salary)} · নিশ্চিত পরিশোধ ${money(paid)} · বকেয়া ${money(Math.max(0, salary-paid))} · অপেক্ষমাণ ${money(pending)}</div>`;
+      return `<div class="rounded-lg bg-slate-50 p-2 text-xs"><b>${bnMonth(month)}</b> · নির্ধারিত ${money(salary)} · নিশ্চিত পরিশোধ ${money(paid)} · বকেয়া ${money(Math.max(0, salary-paid))} · অপেক্ষমাণ ${money(pending)}</div>`;
     }).join('');
     target.innerHTML = `<div class="grid sm:grid-cols-3 gap-2"><div class="rounded-lg bg-emerald-50 p-2">নিশ্চিত পরিশোধ: <b>${money(confirmedTotal)}</b></div><div class="rounded-lg bg-amber-50 p-2">অপেক্ষমাণ: <b>${money(pendingTotal)}</b></div><div class="rounded-lg bg-slate-100 p-2">লেনদেন: <b>${rows.length}</b></div></div><b>মাসভিত্তিক হিসাব ও পেমেন্ট ইতিহাস</b>` + monthSummary + (rows.length ? rows.map(x => {
       const status = x.status === 'confirmed' ? 'শিক্ষক নিশ্চিত করেছেন' : x.status === 'rejected' ? 'শিক্ষক প্রত্যাখ্যান করেছেন' : 'শিক্ষকের নিশ্চিতকরণ অপেক্ষমাণ';
       const color = x.status === 'confirmed' ? 'emerald' : x.status === 'rejected' ? 'red' : 'amber';
-      return `<div class="border rounded-xl p-3 text-xs space-y-1"><div class="flex flex-wrap justify-between gap-2"><b>${x.pay_month}</b><span class="text-${color}-700 font-bold">${status}</span></div><div>পরিমাণ: <b>${money(x.amount)}</b> · এন্ট্রি: ${new Date(x.created_at).toLocaleString('bn-BD')}</div><div>শিক্ষক নিশ্চিত: ${x.confirmed_at ? new Date(x.confirmed_at).toLocaleString('bn-BD') : '—'}</div>${x.note ? `<div>মন্তব্য: ${String(x.note).replace(/[<>]/g,'')}</div>` : ''}</div>`;
+      return `<div class="border rounded-xl p-3 text-xs space-y-1"><div class="flex flex-wrap justify-between gap-2"><b>বেতনের মাস: ${bnMonth(x.pay_month)}</b><span class="text-${color}-700 font-bold">${status}</span></div><div>পরিমাণ: <b>${money(x.amount)}</b> · এন্ট্রি: ${new Date(x.created_at).toLocaleString('bn-BD')}</div><div>শিক্ষক নিশ্চিত: ${x.confirmed_at ? new Date(x.confirmed_at).toLocaleString('bn-BD') : '—'}</div>${x.note ? `<div>মন্তব্য: ${String(x.note).replace(/[<>]/g,'')}</div>` : ''}</div>`;
     }).join('') : '<p class="text-xs text-slate-500">এই শিক্ষকের কোনো নতুন পেমেন্ট অনুরোধ নেই।</p>');
   }
   q('pay').onclick = async () => {
@@ -2224,7 +2224,7 @@ const SB_KEY = 'sb_publishable_Bh7g_V_x1UbHe5J3CB7_xA_SW-uK5Oa';
     card.innerHTML = '<h3 class="font-bold text-lg">মাসিক বেতন ও পেমেন্ট নিশ্চিতকরণ</h3>' + (rows.length ? rows.map(p => {
       const status = p.status === 'confirmed' ? 'নিশ্চিত / পরিশোধিত' : p.status === 'rejected' ? 'প্রত্যাখ্যাত — অ্যাডমিন যাচাই করবেন' : 'অপেক্ষমাণ — টাকা বুঝে পেলে নিশ্চিত করুন';
       const action = p.status === 'pending' ? `<div class="flex flex-wrap gap-2 pt-2"><button type="button" data-payment-confirm="${p.id}" class="px-3 py-2 rounded-lg bg-emerald-700 text-white font-bold">হ্যাঁ, টাকা বুঝে পেয়েছি</button><button type="button" data-payment-reject="${p.id}" class="px-3 py-2 rounded-lg bg-rose-100 text-rose-800 font-bold">টাকা বুঝে পাইনি</button></div>` : '';
-      return `<div class="border rounded-xl p-3 space-y-2"><div class="flex flex-wrap justify-between gap-2"><b>${p.pay_month}</b><b>${money(p.amount)}</b></div><div class="text-xs text-slate-600">${status}</div><div class="text-xs text-slate-500">অ্যাডমিন এন্ট্রির তারিখ: ${new Date(p.created_at).toLocaleString('bn-BD')} · প্রদানের তারিখ: ${p.payment_date}</div>${action}</div>`;
+      return `<div class="border rounded-xl p-3 space-y-2"><div class="flex flex-wrap justify-between gap-2"><b>বেতনের মাস: ${bnMonth(p.pay_month)}</b><b>${money(p.amount)}</b></div><div class="text-xs text-slate-600">${status}</div><div class="text-xs text-slate-500">অ্যাডমিন এন্ট্রির তারিখ: ${new Date(p.created_at).toLocaleString('bn-BD')} · প্রদানের তারিখ: ${p.payment_date}</div>${action}</div>`;
     }).join('') : '<p class="text-slate-500">এখনো কোনো পেমেন্ট অনুরোধ নেই।</p>') + legacyHtml;
     card.querySelectorAll('[data-payment-confirm]').forEach(b => b.onclick = () => respondToPayment(b.dataset.paymentConfirm, true));
     card.querySelectorAll('[data-payment-reject]').forEach(b => b.onclick = () => respondToPayment(b.dataset.paymentReject, false));
@@ -2874,6 +2874,134 @@ addEventListener('hashchange',hash);hash();
       b.onclick=()=>{target=c;$('ct-edit-name').value=c.name;$('ct-edit-pass').value=c.password;m.style.display='flex';};
       el.insertBefore(b,el.lastElementChild);});
   };
+})();
+</script>
+<script>
+(function(){
+  const $=i=>document.getElementById(i);
+  // পাসওয়ার্ড দেখা / লুকানো
+  ['cp-old','cp-new','cp-again'].forEach(id=>{
+    const e=$(id),w=document.createElement('div');w.style.position='relative';
+    e.parentNode.insertBefore(w,e);w.appendChild(e);e.style.paddingRight='3rem';
+    const b=document.createElement('button');b.type='button';b.className='pw-eye';b.textContent='👁️';b.setAttribute('aria-label','পাসওয়ার্ড দেখুন বা লুকান');
+    b.style.cssText='position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:4px 8px';
+    b.onclick=()=>{const hide=e.type==='password';e.type=hide?'text':'password';b.textContent=hide?'🙈':'👁️';};
+    w.appendChild(b);
+  });
+  // ফি পরিবর্তন
+  const m=document.createElement('div');m.id='fee-edit';
+  m.style.cssText='display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px';
+  m.innerHTML='<div class="bg-white text-slate-800 rounded-2xl p-5 w-full max-w-sm space-y-3 text-sm"><h3 class="font-bold text-lg">মাসিক ফি পরিবর্তন</h3><p><b id="fee-edit-name"></b></p><input type="number" min="0" id="fee-edit-val" class="w-full px-3 py-2 rounded-xl border border-slate-300"><label class="flex gap-2"><input type="checkbox" id="fee-edit-due"><span>আগের অপরিশোধিত মাসগুলোতেও এই ফি বসান</span></label><div class="flex justify-end gap-2"><button type="button" id="fee-edit-no" class="px-4 py-2 rounded-xl border">বাতিল</button><button type="button" id="fee-edit-yes" class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">সংরক্ষণ</button></div></div>';
+  document.body.appendChild(m);
+  let target=null;
+  $('fee-edit-no').onclick=()=>{m.style.display='none';};
+  $('fee-edit-yes').onclick=()=>{
+    const raw=$('fee-edit-val').value.trim(),fee=Number(raw);
+    if(raw===''||!(fee>=0))return showToast('সঠিক টাকার পরিমাণ দিন।','error');
+    target.monthlyFee=fee;
+    if($('fee-edit-due').checked)(target.fees||[]).forEach(f=>{if(!f.paid)f.amount=fee;});
+    m.style.display='none';saveData();renderAdminStudents();showToast('ফি পরিবর্তন হয়েছে।');
+  };
+  const render0=renderAdminStudents;
+  renderAdminStudents=function(){
+    render0();
+    document.querySelectorAll('#admin-view tr').forEach(tr=>{
+      const cell=tr.lastElementChild;if(!cell||cell.querySelector('.fee-btn'))return;
+      const stu=appData.students.find(x=>cell.innerHTML.includes("'"+x.id+"'"));if(!stu)return;
+      const b=document.createElement('button');b.type='button';b.className='fee-btn text-emerald-700 font-bold text-xs px-2';b.textContent='ফি পরিবর্তন';
+      b.onclick=()=>{target=stu;$('fee-edit-name').textContent=stu.name;$('fee-edit-val').value=stu.monthlyFee;$('fee-edit-due').checked=false;m.style.display='flex';};
+      cell.appendChild(b);
+    });
+  };
+})();
+</script>
+<script>
+function bnMonth(v){const m=String(v||'').match(/^(\d{4})-(\d{2})$/);if(!m)return v||'';
+  return 'জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর'.split(' ')[m[2]-1]+' '+m[1].replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);}
+(function(){
+  const $=i=>document.getElementById(i);
+  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const inp='class="w-full px-3 py-2 rounded-xl border border-slate-300"';
+  const btn='class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold"';
+  const card='bg-white text-slate-800 rounded-2xl border border-slate-200 p-5 mt-5 text-sm space-y-3';
+  const CLASSES=[...document.querySelectorAll('#adm-class option')].map(o=>o.value||o.textContent.trim()).filter(c=>c.includes('শ্রেণি')&&!c.includes('নির্বাচন'));
+  const amount=id=>{const r=$(id).value.trim(),n=Number(r);return r!==''&&n>=0?n:null;};
+  const admFee=c=>Number((appData.institution.admissionFees||{})[c]||0);
+  const setAdmFee=(stu,n)=>{stu.fees=stu.fees||[];const i=stu.fees.findIndex(f=>f.month==='ভর্তি ফি');
+    if(i>=0){if(stu.fees[i].paid)return;if(n>0)stu.fees[i].amount=n;else stu.fees.splice(i,1);}
+    else if(n>0)stu.fees.unshift({month:'ভর্তি ফি',amount:n,paid:false,date:''});};
+
+  // ১. অনুমোদনের সময় মাসিক ফি ও ভর্তি ফি
+  const m=document.createElement('div');m.id='ap-fee';
+  m.style.cssText='display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px';
+  m.innerHTML='<div class="bg-white text-slate-800 rounded-2xl p-5 w-full max-w-sm space-y-3 text-sm"><h3 class="font-bold text-lg">অনুমোদন ও ফি নির্ধারণ</h3><p><b id="ap-name"></b></p><label class="block">মাসিক ফি (৳)<input type="number" min="0" id="ap-month" '+inp+'></label><label class="block">ভর্তি ফি (৳), মওকুফ হলে ০<input type="number" min="0" id="ap-adm" '+inp+'></label><div class="flex justify-end gap-2"><button type="button" id="ap-no" class="px-4 py-2 rounded-xl border">বাতিল</button><button type="button" id="ap-yes" '+btn+'>নিশ্চিত</button></div></div>';
+  document.body.appendChild(m);
+  const approve0=approveAdmission;let pending=null;
+  approveAdmission=function(id){
+    const a=appData.admissions.find(x=>x.id===id);if(!a)return;pending=id;
+    const same=appData.students.filter(x=>x.className===a.className).pop();
+    $('ap-name').textContent=a.name+' · '+a.className;
+    $('ap-month').value=same?same.monthlyFee:500;$('ap-adm').value=admFee(a.className);m.style.display='flex';
+  };
+  $('ap-no').onclick=()=>{m.style.display='none';pending=null;};
+  $('ap-yes').onclick=()=>{
+    const fee=amount('ap-month'),adm=amount('ap-adm');
+    if(fee===null||adm===null)return showToast('সঠিক টাকার পরিমাণ দিন।','error');
+    if(!pending)return;const id=pending;pending=null;m.style.display='none';
+    const before=new Set(appData.students);approve0(id);
+    const stu=appData.students.find(x=>!before.has(x));if(!stu)return;
+    stu.monthlyFee=fee;stu.fees.forEach(f=>{if(!f.paid)f.amount=fee;});setAdmFee(stu,adm);
+    saveData();renderAdminAll();
+  };
+
+  // ২. ভর্তি ফি: শ্রেণিভেদে
+  const set=document.createElement('div');set.className=card;
+  set.innerHTML='<h3 class="font-bold text-lg">শ্রেণিভিত্তিক ভর্তি ফি (৳)</h3>'+CLASSES.map((c,i)=>'<label class="flex items-center justify-between gap-3"><span>'+esc(c)+'</span><input type="number" min="0" id="cf-'+i+'" class="w-28 px-3 py-2 rounded-xl border border-slate-300"></label>').join('')+'<button type="button" id="cf-save" '+btn+'>ভর্তি ফি সংরক্ষণ</button>';
+  $('admin-tab-settings').appendChild(set);
+  const fill=()=>CLASSES.forEach((c,i)=>$('cf-'+i).value=admFee(c));
+  $('cf-save').onclick=()=>{const f={};CLASSES.forEach((c,i)=>f[c]=amount('cf-'+i)||0);appData.institution.admissionFees=f;saveData();showToast('ভর্তি ফি সংরক্ষিত হয়েছে।');};
+  // নির্দিষ্ট শিক্ষার্থীর ভর্তি ফি ("ফি পরিবর্তন" বক্সে)
+  const extra=document.createElement('label');extra.className='block';
+  extra.innerHTML='ভর্তি ফি (৳), অপরিশোধিত থাকলে বদলাবে<input type="number" min="0" id="fee-edit-adm" '+inp+'>';
+  $('fee-edit-val').after(extra);
+  let editing=null;
+  document.addEventListener('click',e=>{const b=e.target.closest('.fee-btn');if(!b)return;
+    const row=b.closest('tr');editing=appData.students.find(x=>row.innerHTML.includes("'"+x.id+"'"));
+    const f=(editing&&editing.fees||[]).find(f=>f.month==='ভর্তি ফি');$('fee-edit-adm').value=f?f.amount:0;},true);
+  const yes=$('fee-edit-yes'),yes0=yes.onclick;
+  yes.onclick=()=>{const n=amount('fee-edit-adm');if(editing&&n!==null&&amount('fee-edit-val')!==null)setAdmFee(editing,n);yes0();};
+
+  // ৩. আবেদন ট্র্যাকিং
+  const tr=document.createElement('div');tr.className=card;
+  tr.innerHTML='<h3 class="font-bold text-lg">আবেদনের অবস্থা দেখুন</h3><input type="tel" id="tr-phone" placeholder="আবেদনে দেওয়া মোবাইল নম্বর" '+inp+'><label class="block">জন্মতারিখ<input type="date" id="tr-dob" '+inp+'></label><button type="button" id="tr-go" '+btn+'>অবস্থা দেখুন</button><div id="tr-out" class="space-y-2"></div>';
+  const form=$('adm-name').closest('form');form.parentElement.after(tr);
+  const ST={Pending:'⏳ অপেক্ষমাণ',Waiting:'🕒 ওয়েটিং তালিকায়',Approved:'✅ অনুমোদিত'};
+  $('tr-go').onclick=async()=>{
+    const out=$('tr-out'),p=$('tr-phone').value.trim(),d=$('tr-dob').value;
+    if(!p||!d){out.textContent='মোবাইল নম্বর ও জন্মতারিখ দিন।';return;}
+    out.textContent='খোঁজা হচ্ছে...';
+    const {data,error}=await window.__db.rpc('track_admission',{p_phone:p,p_dob:d});
+    if(error){out.textContent='এখন দেখা যাচ্ছে না। পরে চেষ্টা করুন।';return;}
+    out.innerHTML=(data||[]).map(x=>'<div class="p-3 rounded-xl border"><b>'+esc(x.name)+'</b> · '+esc(x.className)+'<div>'+(ST[x.status]||esc(x.status))+'</div></div>').join('')||'<p>কোনো আবেদন পাওয়া যায়নি। তথ্য যাচাই করুন। আবেদনটি মুছে ফেলা হয়ে থাকতেও পারে।</p>';
+  };
+
+  // ৪. বেতনের তালিকা
+  const pay=document.createElement('div');pay.className=card;
+  pay.innerHTML='<h3 class="font-bold text-lg">সব শিক্ষকের বেতনের তালিকা</h3><select id="pl-t" '+inp+'></select><input type="month" id="pl-m" '+inp+'><button type="button" id="pl-go" '+btn+'>তালিকা দেখুন</button><div id="pl-out" class="overflow-x-auto"></div>';
+  $('admin-tab-teachers').appendChild(pay);
+  const people=()=>[...appData.teachers,...(appData.deletedTeachers||[]).map(a=>a.teacher||{})];
+  const options=()=>{const v=$('pl-t').value;$('pl-t').innerHTML='<option value="">সকল শিক্ষক</option>'+people().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');$('pl-t').value=v;};
+  async function list(){
+    options();const out=$('pl-out'),{data,error}=await window.__db.rpc('admin_list_teacher_payments');
+    if(error){out.textContent='তালিকা আনা যায়নি। অ্যাডমিন হিসেবে আবার লগইন করুন।';return;}
+    const rows=(data||[]).filter(x=>(!$('pl-t').value||x.teacher_id===$('pl-t').value)&&(!$('pl-m').value||x.pay_month===$('pl-m').value)).sort((a,b)=>String(b.pay_month).localeCompare(String(a.pay_month)));
+    const name=id=>(people().find(t=>t.id===id)||{}).name||id;
+    const state={confirmed:'নিশ্চিত',pending:'অপেক্ষমাণ',rejected:'প্রত্যাখ্যাত'};
+    const sum=rows.filter(x=>x.status==='confirmed').reduce((n,x)=>n+Number(x.amount),0);
+    out.innerHTML=rows.length?'<table class="w-full text-left"><tr><th class="p-1">শিক্ষক</th><th class="p-1">বেতনের মাস</th><th class="p-1">টাকা</th><th class="p-1">অবস্থা</th></tr>'+rows.map(x=>'<tr class="border-t"><td class="p-1">'+esc(name(x.teacher_id))+'</td><td class="p-1">'+esc(bnMonth(x.pay_month))+'</td><td class="p-1">৳'+Number(x.amount)+'</td><td class="p-1">'+(state[x.status]||esc(x.status))+'</td></tr>').join('')+'</table><p class="pt-2 font-bold">মোট নিশ্চিত পরিশোধ: ৳'+sum+'</p>':'<p>কোনো লেনদেন পাওয়া যায়নি।</p>';
+  }
+  $('pl-go').onclick=list;$('pl-t').onchange=list;$('pl-m').onchange=list;
+  const tab0=switchAdminTab;switchAdminTab=function(t){tab0(t);if(t==='teachers')list();if(t==='settings')fill();};
 })();
 </script>
 </body>
